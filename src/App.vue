@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, provide, ref } from 'vue'
+import { computed, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CommandeReverbere from '@/components/CommandeReverbere.vue'
 import EyeButton from '@/components/EyeButton.vue'
@@ -19,6 +19,29 @@ const { scene, mode, frame, rideau, basculerMode } = useScene(canvas)
 provide(SCENE_KEY, scene)
 provide(FRAME_KEY, frame)
 provide(RIDEAU_KEY, rideau)
+
+// JETABLE (spike du son) : rien n'est chargé sans `?son` dans l'adresse.
+// `?son` disparaît de l'adresse dès le premier changement de gare, et l'œil
+// recharge la page : sans mémoire, le panneau s'évaporerait en chemin.
+let veutSon = new URLSearchParams(location.search).has('son')
+try {
+  if (veutSon) sessionStorage.setItem('spike-son', 'oui')
+  else veutSon = sessionStorage.getItem('spike-son') === 'oui'
+} catch {
+  /* repli silencieux, comme le reste du site */
+}
+if (veutSon) {
+  let monte = false
+  watch(
+    scene,
+    (courante) => {
+      if (!courante || monte) return
+      monte = true
+      void import('@/son/spike').then((m) => m.monterSpikeSon(courante))
+    },
+    { immediate: true },
+  )
+}
 
 // Le CV s'écrit par-dessus la gare : tout ce qui est dessous, derrière le
 // voile, ne doit ni prendre le focus ni se laisser activer à l'aveugle.

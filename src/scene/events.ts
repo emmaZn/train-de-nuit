@@ -51,6 +51,12 @@ export type SceneEvents = {
    * toujours au même endroit, en haut au centre (cadrage §7.7).
    */
   birdFell: () => void
+  /**
+   * JETABLE (spike du son, branche `spike-son`) : la vitesse du train, 0 à 1,
+   * à chaque image. Le son n'a pas d'horloge à lui : il intègre celle-ci, et
+   * ses joints de rail tombent donc à la distance, comme les roues avancent.
+   */
+  roulement: (vitesse: number) => void
 }
 
 export type Emitter<E extends Record<string, AnyListener>> = {
