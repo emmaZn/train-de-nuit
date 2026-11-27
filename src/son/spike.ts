@@ -92,6 +92,21 @@ type Source = 'synthese' | 'echantillon'
  */
 type Cable = 'corde' | 'frisson' | 'sourd' | 'rien'
 
+/**
+ * Quatre musiques, plus un fichier.
+ *
+ * Le risque d'une musique de fond est connu : elle fait passer un lieu où
+ * l'on est à un film qu'on nous montre. Les trois premières s'y exposent
+ * chacune autrement ; `grain` est mon pari, parce qu'elle ne pose pas une
+ * couche étrangère : son accord n'est joué par aucun instrument, il est
+ * **filtré dans le bruit du site** — la même matière que la poussière et le
+ * massif, pliée en accord.
+ *
+ * Et `fichier` est là pour la seule chose que je ne peux pas fabriquer : une
+ * vraie musique, écrite par quelqu'un. Elle passe par la même chaîne.
+ */
+type Musique = 'rien' | 'grain' | 'bourdon' | 'gouttes' | 'fichier'
+
 /** Tout ce que les curseurs règlent. Ce sont ces valeurs-là qu'on se renvoie. */
 const REGLAGES = {
   // Ses valeurs, réglées à l'oreille le 26 novembre 2026. Elles font foi :
@@ -115,6 +130,11 @@ const REGLAGES = {
   cableVol: 0.8,     // le câble seul
   ailes: 0.5,        // les ailes seules
   chute: 0.5,        // l'atterrissage seul
+  // --- la musique, demandée le 27 novembre 2026 ---
+  musVol: 0.22,      // son volume, sous celui du monde
+  tonique: 110,      // la note basse, en Hz (110 = un la)
+  densite: 4,        // « gouttes » : secondes entre deux notes
+  lointain: 1400,    // le passe-bas qui la met derrière le monde
 }
 type Reglages = typeof REGLAGES
 
@@ -124,6 +144,14 @@ class Son {
   readonly source: Record<'joint' | 'voix', Source> = { joint: 'synthese', voix: 'synthese' }
   /** Le câble en essai. Mon pari : `frisson`. C'est son oreille qui tranche. */
   variante: Cable = 'frisson'
+  /** La musique en essai. Mon pari : `grain`. */
+  musique: Musique = 'grain'
+  /**
+   * La musique respire avec le train au lieu de couler à débit constant.
+   * C'est ce qui la rattache au monde : elle enfle quand on roule, elle se
+   * retire à quai. Une bande-son, elle, ne saurait pas que le train freine.
+   */
+  suitLeTrain = true
   readonly echantillons: Partial<Record<'joint' | 'voix', AudioBuffer>> = {}
 
   private readonly blanc: AudioBuffer
@@ -145,6 +173,13 @@ class Son {
   private readonly fCrissement: BiquadFilterNode
   private readonly gCrissement: GainNode
   private readonly gBourdon: GainNode
+  /** La musique : son volume, et le passe-bas qui la tient derrière le monde. */
+  private readonly gMusique: GainNode
+  private readonly fMusique: BiquadFilterNode
+  /** Ce que la musique courante a posé, à défaire quand on en change. */
+  private vivants: { arreter: () => void }[] = []
+  private minuterie: number | null = null
+  private fichier: AudioBuffer | null = null
   /** JETABLE : la mesure, parce que je n'entends rien. */
   private readonly analyseur: AnalyserNode
   coups = 0
@@ -274,7 +309,173 @@ class Son {
     }
     this.gBourdon.connect(this.entree)
 
+    // --- la musique : même chaîne que tout le reste, avec un voile de plus ---
+    this.gMusique = ctx.createGain()
+    this.gMusique.gain.value = 0
+    this.fMusique = ctx.createBiquadFilter()
+    this.fMusique.type = 'lowpass'
+    this.fMusique.frequency.value = this.reg.lointain
+    this.fMusique.Q.value = 0.0001
+    this.gMusique.connect(this.fMusique)
+    this.fMusique.connect(this.entree)
+
     this.dernierInstant = ctx.currentTime
+    this.poserLaMusique()
+  }
+
+  /**
+   * Une corde pincée, réglable : le modèle du câble, mais utilisable ailleurs.
+   * Réinjection à 0,9 et aucune bosse au filtre — la leçon du 26 novembre.
+   */
+  pincer(freq: number, quand: number, gain: number, sortie: AudioNode): void {
+    const d = this.ctx.createDelay(0.05)
+    d.delayTime.value = 1 / Math.max(60, freq)
+    const fb = this.ctx.createGain()
+    fb.gain.value = 0.9
+    const lp = this.ctx.createBiquadFilter()
+    lp.type = 'lowpass'
+    // 1800 gardait le claquement de l'attaque : une note qui commence par un
+    // coup. À 900 il reste la corde, et la note s'ouvre au lieu de frapper.
+    lp.frequency.value = 900
+    lp.Q.value = 0.0001
+    const out = this.ctx.createGain()
+    out.gain.value = gain
+    d.connect(lp); lp.connect(fb); fb.connect(d)
+    d.connect(out); out.connect(sortie)
+    const src = this.ctx.createBufferSource()
+    src.buffer = this.blanc
+    const env = this.ctx.createGain()
+    // Mesuré : l'excitation à pleine échelle, reprise par la boucle, montait à
+    // 0,54 — au-dessus du seuil du limiteur. Chaque note écrasait le monde le
+    // temps de passer. Et une attaque instantanée s'entend comme un coup : on
+    // la monte en 3 ms.
+    env.gain.setValueAtTime(0, quand)
+    env.gain.linearRampToValueAtTime(0.6, quand + 0.003)
+    env.gain.exponentialRampToValueAtTime(0.0001, quand + 0.008)
+    src.connect(env); env.connect(d)
+    src.start(quand); src.stop(quand + 0.02)
+    out.gain.setValueAtTime(gain, quand + 1.2)
+    out.gain.exponentialRampToValueAtTime(0.0001, quand + 2.6)
+    window.setTimeout(() => { out.disconnect(); fb.disconnect(); lp.disconnect() }, 3200)
+  }
+
+  /* ---------------- la musique ---------------- */
+
+  /** Une gamme pentatonique mineure, en demi-tons depuis la tonique. */
+  private static readonly GAMME = [0, 3, 5, 7, 10, 12, 15, 19]
+
+  private note(demitons: number): number {
+    return this.reg.tonique * Math.pow(2, demitons / 12)
+  }
+
+  /** On change de musique : on défait la précédente avant de poser la suivante. */
+  poserLaMusique(): void {
+    this.taireLaMusique()
+    if (this.musique === 'grain') this.musiqueDeGrain()
+    if (this.musique === 'bourdon') this.musiqueBourdon()
+    if (this.musique === 'gouttes') this.musiqueGouttes()
+    if (this.musique === 'fichier') this.musiqueFichier()
+  }
+
+  taireLaMusique(): void {
+    if (this.minuterie !== null) {
+      window.clearTimeout(this.minuterie)
+      this.minuterie = null
+    }
+    for (const v of this.vivants) v.arreter()
+    this.vivants = []
+  }
+
+  /**
+   * `grain` — l'accord n'est joué par rien : il est **filtré dans le bruit**.
+   * Quatre bandes très étroites sur les notes de l'accord, chacune ouverte et
+   * refermée par sa propre horloge lente : les notes se lèvent et se couchent
+   * sans jamais tomber ensemble, donc sans mesure. C'est la matière du site,
+   * pliée en accord.
+   */
+  private musiqueDeGrain(): void {
+    const voix = [0, 7, 12, 15]
+    voix.forEach((demitons, i) => {
+      const src = this.ctx.createBufferSource()
+      src.buffer = this.rose
+      src.loop = true
+      const f = this.ctx.createBiquadFilter()
+      f.type = 'bandpass'
+      f.frequency.value = this.note(demitons)
+      f.Q.value = 34
+      const g = this.ctx.createGain()
+      g.gain.value = 0
+      // Chaque voix respire sur sa propre horloge : 17 s, 23 s, 29 s, 37 s.
+      const lfo = this.ctx.createOscillator()
+      lfo.frequency.value = 1 / [17, 23, 29, 37][i]
+      // Mesuré le 27 novembre : à 1,7 ± 1,5 la musique sortait **sept fois**
+      // plus fort que le monde entier (0,053 de moyenne contre 0,0075), et ses
+      // pointes touchaient le limiteur. Une bande très étroite sur du bruit
+      // rose demande beaucoup moins qu'on ne croit.
+      const prof = this.ctx.createGain()
+      prof.gain.value = 0.17
+      const socle = this.ctx.createConstantSource()
+      socle.offset.value = 0.19
+      lfo.connect(prof)
+      prof.connect(g.gain)
+      socle.connect(g.gain)
+      src.connect(f); f.connect(g); g.connect(this.gMusique)
+      src.start(); lfo.start(); socle.start()
+      this.vivants.push({ arreter: () => { src.stop(); lfo.stop(); socle.stop(); g.disconnect() } })
+    })
+  }
+
+  /** `bourdon` — trois notes tenues, très basses, qui battent entre elles. */
+  private musiqueBourdon(): void {
+    const voix = [0, 7, 12]
+    voix.forEach((demitons, i) => {
+      const o = this.ctx.createOscillator()
+      o.type = 'triangle'
+      o.frequency.value = this.note(demitons) * (1 + (i - 1) * 0.0012)
+      const f = this.ctx.createBiquadFilter()
+      f.type = 'lowpass'
+      f.frequency.value = 600
+      f.Q.value = 0.0001
+      const g = this.ctx.createGain()
+      g.gain.value = 0.15 / (i + 1)
+      o.connect(f); f.connect(g); g.connect(this.gMusique)
+      o.start()
+      this.vivants.push({ arreter: () => { o.stop(); g.disconnect() } })
+    })
+  }
+
+  /**
+   * `gouttes` — des notes seules, rares, qui tombent et traînent. Aucune
+   * mesure : l'écart entre deux notes est tiré à chaque fois.
+   */
+  private musiqueGouttes(): void {
+    let vivant = true
+    const suivante = () => {
+      if (!vivant) return
+      const demitons = Son.GAMME[Math.floor(Math.random() * Son.GAMME.length)]
+      this.pincer(this.note(demitons), this.ctx.currentTime + 0.02, 0.015, this.gMusique)
+      const attente = this.reg.densite * (600 + Math.random() * 900)
+      this.minuterie = window.setTimeout(suivante, attente)
+    }
+    this.minuterie = window.setTimeout(suivante, 400)
+    this.vivants.push({ arreter: () => { vivant = false } })
+  }
+
+  /** `fichier` — une vraie musique, en boucle, par la même chaîne. */
+  private musiqueFichier(): void {
+    if (!this.fichier) return
+    const src = this.ctx.createBufferSource()
+    src.buffer = this.fichier
+    src.loop = true
+    src.connect(this.gMusique)
+    src.start()
+    this.vivants.push({ arreter: () => src.stop() })
+  }
+
+  async chargerMusique(f: File): Promise<void> {
+    this.fichier = await this.ctx.decodeAudioData(await f.arrayBuffer())
+    this.musique = 'fichier'
+    this.poserLaMusique()
   }
 
   /** Le niveau de sortie, en RMS : la preuve qu'il sort quelque chose. */
@@ -305,6 +506,9 @@ class Son {
       this.mouille.gain.setTargetAtTime(v, t, 0.05)
     }
     if (cle === 'plancher') this.gPlancher.gain.setTargetAtTime(v, t, 0.1)
+    if (cle === 'lointain') this.fMusique.frequency.setTargetAtTime(v, t, 0.1)
+    // La tonique change l'accord : il faut le reposer.
+    if (cle === 'tonique') this.poserLaMusique()
     if (cle === 'vent') this.gVent.gain.setTargetAtTime(v, t, 0.2)
   }
 
@@ -333,6 +537,14 @@ class Son {
     this.dernierCrissement = force
     this.gCrissement.gain.setTargetAtTime(force, t, freine ? 0.25 : 0.5)
     this.fCrissement.frequency.setTargetAtTime(2600 + 1800 * v, t, 0.3)
+
+    // La musique respire avec le train, ou coule à débit constant.
+    const voulu = this.musique === 'rien' ? 0 : this.reg.musVol
+    this.gMusique.gain.setTargetAtTime(
+      this.suitLeTrain ? voulu * (0.35 + 0.65 * v) : voulu,
+      t,
+      0.5,
+    )
 
     // Les joints, par paires : deux essieux sous le même bogie.
     const pas = Math.max(0.03, this.reg.pas)
@@ -578,6 +790,10 @@ const CURSEURS: { cle: keyof Reglages; nom: string; min: number; max: number; pa
   { cle: 'cableVol', nom: 'câble (volume)', min: 0, max: 1.6, pas: 0.02 },
   { cle: 'ailes', nom: 'ailes', min: 0, max: 1.6, pas: 0.02 },
   { cle: 'chute', nom: 'atterrissage', min: 0, max: 1.6, pas: 0.02 },
+  { cle: 'musVol', nom: 'musique', min: 0, max: 0.8, pas: 0.01 },
+  { cle: 'tonique', nom: 'tonique (Hz)', min: 55, max: 330, pas: 1 },
+  { cle: 'densite', nom: 'gouttes : écart (s)', min: 0.5, max: 12, pas: 0.5 },
+  { cle: 'lointain', nom: 'musique au loin (Hz)', min: 300, max: 12000, pas: 100 },
   { cle: 'declic', nom: 'déclic du réverbère', min: 0, max: 2, pas: 0.02 },
   { cle: 'bourdon', nom: 'bourdon de la lanterne', min: 0, max: 0.4, pas: 0.005 },
 ]
@@ -771,6 +987,74 @@ function peupler(hote: HTMLElement, obtenir: () => Son | null): void {
   }
   hote.append(ligneEssai)
 
+  // --- la musique : quatre caractères, un fichier, et sa respiration ---
+  const musiques: { cle: Musique; nom: string }[] = [
+    { cle: 'grain', nom: 'grain' },
+    { cle: 'bourdon', nom: 'bourdon' },
+    { cle: 'gouttes', nom: 'gouttes' },
+    { cle: 'rien', nom: 'rien' },
+  ]
+  const ligneMusique = document.createElement('div')
+  ligneMusique.className = 'ligne'
+  const titreMusique = document.createElement('b')
+  titreMusique.textContent = 'musique'
+  ligneMusique.append(titreMusique)
+  const boutonsMusique: HTMLButtonElement[] = []
+  const marquer = (cle: Musique) => {
+    for (const b of boutonsMusique) b.setAttribute('aria-pressed', String(b.dataset.cle === cle))
+  }
+  for (const m of musiques) {
+    const b = document.createElement('button')
+    b.type = 'button'
+    b.textContent = m.nom
+    b.dataset.cle = m.cle
+    b.setAttribute('aria-pressed', String(m.cle === 'grain'))
+    b.onclick = () => {
+      const son = obtenir()
+      if (!son) return
+      son.musique = m.cle
+      son.poserLaMusique()
+      marquer(m.cle)
+    }
+    boutonsMusique.push(b)
+    ligneMusique.append(b)
+  }
+  hote.append(ligneMusique)
+
+  const ligneAir = document.createElement('div')
+  ligneAir.className = 'ligne'
+  const titreAir = document.createElement('b')
+  titreAir.textContent = 'un vrai morceau'
+  const bFichier = document.createElement('button')
+  bFichier.type = 'button'
+  bFichier.textContent = 'fichier…'
+  const choixMusique = document.createElement('input')
+  choixMusique.type = 'file'
+  choixMusique.accept = 'audio/*'
+  choixMusique.hidden = true
+  bFichier.onclick = () => choixMusique.click()
+  choixMusique.onchange = async () => {
+    const f = choixMusique.files?.[0]
+    const son = obtenir()
+    if (!f || !son) return
+    await son.chargerMusique(f)
+    bFichier.textContent = f.name.slice(0, 12)
+    bFichier.setAttribute('aria-pressed', 'true')
+    marquer('fichier')
+  }
+  const bSuit = document.createElement('button')
+  bSuit.type = 'button'
+  bSuit.textContent = 'suit le train'
+  bSuit.setAttribute('aria-pressed', 'true')
+  bSuit.onclick = () => {
+    const son = obtenir()
+    if (!son) return
+    son.suitLeTrain = !son.suitLeTrain
+    bSuit.setAttribute('aria-pressed', String(son.suitLeTrain))
+  }
+  ligneAir.append(titreAir, bFichier, choixMusique, bSuit)
+  hote.append(ligneAir)
+
   // Ce qu'elle me renvoie : ses valeurs, pas ses mots.
   const copier = document.createElement('button')
   copier.type = 'button'
@@ -780,7 +1064,11 @@ function peupler(hote: HTMLElement, obtenir: () => Son | null): void {
     const son = obtenir()
     if (!son) return
     await navigator.clipboard.writeText(
-      JSON.stringify({ ...son.reg, _cable: son.variante }, null, 2),
+      JSON.stringify(
+        { ...son.reg, _cable: son.variante, _musique: son.musique, _suitLeTrain: son.suitLeTrain },
+        null,
+        2,
+      ),
     )
     copier.textContent = 'copié ✓'
     window.setTimeout(() => { copier.textContent = 'copier les réglages' }, 1500)
