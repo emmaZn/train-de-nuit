@@ -24,7 +24,7 @@
 /* Tous les pictos suivent la grammaire de l'œil : une boîte de 24, un trait de
    1,25 et un intérieur à peine éclairé plutôt que rempli — sans quoi le dessin
    disparaît sur la nuit encre ou tranche sur le papier du jour. */
-const OUVRE = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none"
+const OUVRE = `<svg viewBox="0 0 24 24" width="20" height="20" fill="none"
   stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"
   aria-hidden="true" focusable="false">`
 
@@ -53,30 +53,32 @@ const SOLEIL = `${OUVRE}<circle cx="12" cy="12" r="3.6"
     M6.2 6.2 L7.9 7.9 M16.1 16.1 L17.8 17.8
     M6.2 17.8 L7.9 16.1 M16.1 7.9 L17.8 6.2"/></svg>`
 
-/** La lune : montrée le jour, pour la même raison. */
-const LUNE = `${OUVRE}<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
-  fill="currentColor" fill-opacity="0.18"/>
-  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
+/** La lune : montrée le jour, pour la même raison. Un croissant, pas un bloc :
+    disque de 7 mordu par un disque de 6,2, soit 13,8 de pointe à pointe. */
+const CROISSANT = 'M10.24 5.23 A7 7 0 1 0 18.77 13.77 A6.2 6.2 0 0 1 10.24 5.23 Z'
+const LUNE = `${OUVRE}<path d="${CROISSANT}" fill="currentColor" fill-opacity="0.18"/>
+  <path d="${CROISSANT}"/></svg>`
 
 const CSS = `
 .spike-son-bouton{
   position:fixed;z-index:3;display:flex;padding:6px;border:0;background:none;
   color:var(--trait);opacity:var(--faible);cursor:pointer;transition:opacity .6s ease;
-  top:calc(var(--haut-voie) - 18px);right:calc(var(--marge-ecran) + 86px);
+  top:calc(var(--haut-voie) - 18px);right:calc(var(--marge-ecran) + 86px);padding:8px;
 }
 .spike-son-bouton:hover,.spike-son-bouton:focus-visible{opacity:var(--fort)}
+body[data-barre] .spike-son-bouton,body[data-barre] .oeil{padding:8px}
 .spike-son-bouton[aria-pressed="true"]{opacity:var(--fort)}
 
 /* --- A : une barre au bas de l'écran --- */
 body[data-barre="a"] .spike-barre{
-  position:fixed;left:50%;bottom:calc(var(--marge-ecran) + 2px);transform:translateX(-50%);
+  position:fixed;left:50%;bottom:var(--marge-ecran);transform:translateX(-50%);
   z-index:4;display:flex;align-items:center;gap:18px;
 }
 body[data-barre="a"] .spike-son-bouton,
 body[data-barre="a"] .oeil,
 body[data-barre="a"] .langues{position:static;top:auto;right:auto;transform:none}
 body[data-barre="a"] .signature{
-  top:auto;bottom:calc(var(--marge-ecran) + 44px);transform:translate(-50%,0)
+  top:auto;bottom:calc(var(--marge-ecran) + 50px);transform:translate(-50%,0)
 }
 
 /* --- C : une seule ligne dans la bande sombre --- */
