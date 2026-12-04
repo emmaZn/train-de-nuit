@@ -920,6 +920,12 @@ const CSS = `
 `
 
 export function monterSpikeSon(scene: Scene): void {
+  // JETABLE : les trois places possibles pour les commandes (`?barre=a|b|c`).
+  const barre = new URLSearchParams(location.search).get('barre')
+  if (barre === 'a' || barre === 'b' || barre === 'c') {
+    void import('./barre').then((m) => m.monterLaBarre(barre))
+  }
+
   const style = document.createElement('style')
   style.textContent = CSS
   document.head.append(style)
