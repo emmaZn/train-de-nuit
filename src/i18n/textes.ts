@@ -66,7 +66,8 @@ const fr = {
   },
 
   commandes: {
-    oeil: 'Basculer entre le jour et la nuit',
+    mode: 'Basculer entre le jour et la nuit',
+    son: 'Ouvrir ou couper le son',
     reverbere: 'Réverbère',
     langue: 'Langue du site',
     versFrancais: 'Lire le site en français',
@@ -143,7 +144,8 @@ const en: typeof fr = {
   },
 
   commandes: {
-    oeil: 'Switch between day and night',
+    mode: 'Switch between day and night',
+    son: 'Turn the sound on or off',
     reverbere: 'Street lamp',
     langue: 'Site language',
     versFrancais: 'Lire le site en français',

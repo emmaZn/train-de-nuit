@@ -346,7 +346,7 @@ describe('CvLigne', () => {
     expect(dessous()).toHaveLength(2)
     expect(dessous().every((d) => d.attributes('inert') !== undefined)).toBe(true)
     expect(dessous()[0].find('nav').exists()).toBe(true)
-    expect(dessous()[1].find('button.oeil').exists()).toBe(true)
+    expect(dessous()[1].find('button.mode').exists()).toBe(true)
     await router.push('/ailleurs')
     await flushPromises()
     expect(dessous().every((d) => d.attributes('inert') === undefined)).toBe(true)

@@ -2,7 +2,7 @@
 import { computed, provide, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import CommandeReverbere from '@/components/CommandeReverbere.vue'
-import EyeButton from '@/components/EyeButton.vue'
+import ModeButton from '@/components/ModeButton.vue'
 import LangueButton from '@/components/LangueButton.vue'
 import Signature from '@/components/Signature.vue'
 import EtoilesListe from '@/components/EtoilesListe.vue'
@@ -70,7 +70,7 @@ const cvOuvert = computed(() => route.name === 'cv')
     <PanneauDeparts />
     <StarTooltip />
     <EtoilesListe />
-    <EyeButton :mode="mode" @change="basculerMode" />
+    <ModeButton :mode="mode" @change="basculerMode" />
     <LangueButton />
     <Signature />
   </div>
