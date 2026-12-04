@@ -185,6 +185,11 @@ Trois places ont été rendues sur la scène qui tourne et regardées côte à c
 - **L'ordre au clavier ne change pas** : la barre reste le dernier bloc du DOM,
   donc on tabule toujours frise → gare → liste des étoiles → commandes, comme
   vérifié le 23 novembre.
+- **La frise reprend la pleine largeur.** Elle dégageait 102 px à droite —
+  `DEGAGEMENT_COMMANDES`, dans `src/scene/layout.ts` : 36 de l'œil, 14 d'écart,
+  36 du FR/EN, 16 de garde. Les commandes n'y sont plus, donc la voie s'arrête
+  à la même marge des deux côtés. **Au-dessus de `SEUIL_MOBILE` seulement**, et
+  ce n'est pas un détail : voir juste en dessous.
 
 ### Les deux dessins
 
@@ -233,6 +238,32 @@ qu'elle a changé la lumière :
 Ce n'est pas le son qui s'impose du §3 : il n'arrive jamais qu'après une demande
 explicite, dans cette visite ou la précédente, et il ne se rouvre jamais sans
 qu'un geste le permette.
+
+### Ce que la pleine largeur coûte sur téléphone
+
+`DEGAGEMENT_COMMANDES` ne tient pas que les commandes. Sous `SEUIL_MOBILE`,
+l'écart des gares est plafonné par *la place qui reste avant le masque*
+(`ecartFrise`), et le masque s'ouvre à `margeVoieDroite`. Les deux bougent
+ensemble : enlever les 102 px rapproche les gares **et** recule le bord. Mesuré
+sur les largeurs du test existant :
+
+| largeur | 3ᵉ gare naît à | masque s'ouvre à | |
+|---|---|---|---|
+| 320 | 236 | 292 | **visible, à moitié mangée** |
+| 360 | 312 | 332 | **visible, à moitié mangée** |
+| 390 | 369 | 362 | effacée |
+| 430 | 445 | 402 | effacée |
+
+Or le CONCEPT §11 dit « frise réduite (gare actuelle + prochaine) ». Mettre le
+nombre à zéro casserait donc cette règle sur les petits téléphones, et avec elle
+le test « le téléphone ne montre que la gare à quai et la suivante ».
+
+**Ce qui est décidé : le nombre se coupe en deux, il ne se met pas à zéro.**
+Au-dessus de `SEUIL_MOBILE`, la marge de droite redevient `MARGE_VOIE`, comme à
+gauche. En dessous, elle garde sa valeur mais **change de nom et de raison** :
+elle ne tient plus les commandes, elle tient la troisième gare hors du champ.
+Le test « la voie s'arrête avant les deux commandes du coin » **disparaît** — son
+motif n'existe plus — et un test le remplace, qui dit la nouvelle raison.
 
 ### Un point tranché sans elle
 

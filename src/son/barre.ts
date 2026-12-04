@@ -67,6 +67,22 @@ const CSS = `
 }
 .spike-son-bouton:hover,.spike-son-bouton:focus-visible{opacity:var(--fort)}
 body[data-barre] .spike-son-bouton,body[data-barre] .oeil{padding:8px}
+
+/* La frise dégageait 102 px à droite — 36 de l'œil, 14 d'écart, 36 du FR/EN,
+   16 de garde — parce que les commandes y étaient. Elles n'y sont plus : elle
+   reprend la même marge des deux côtés.
+
+   Au-dessus de SEUIL_MOBILE seulement. En dessous, ces 102 px ne tiennent plus
+   les commandes, ils tiennent le CONCEPT §11 : l'écart des gares y est plafonné
+   par la place qui reste avant le masque, et sans eux une troisième gare entre
+   dans la bande visible, à moitié mangée par le fondu. Mesuré : à 360 px, la
+   troisième naît à 312 pour un masque qui s'ouvre à 332. Pour de vrai, ça se
+   passe dans DEGAGEMENT_COMMANDES (src/scene/layout.ts), et ce nombre demande
+   à être coupé en deux, pas mis à zéro. */
+@media (min-width: 720px) {
+  body[data-barre="a"] .frise,
+  body[data-barre="c"] .frise{--marge-droite:var(--marge) !important}
+}
 .spike-son-bouton[aria-pressed="true"]{opacity:var(--fort)}
 
 /* --- A : une barre au bas de l'écran --- */
