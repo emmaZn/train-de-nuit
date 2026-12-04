@@ -109,41 +109,42 @@ type Musique = 'rien' | 'piano' | 'grain' | 'bourdon' | 'gouttes' | 'fichier'
 
 /** Tout ce que les curseurs règlent. Ce sont ces valeurs-là qu'on se renvoie. */
 const REGLAGES = {
-  // Ses valeurs, réglées à l'oreille le 26 novembre 2026. Elles font foi :
-  // je n'entends rien, elle oui.
-  maitre: 0.31,
-  bande: 5100,       // le haut de la bande commune, en Hz
-  espace: 0.18,      // part d'espace (le « mouillé »)
-  plancher: 0,       // elle a retiré le bruit de fond : le silence est propre
+  // **Ses valeurs du 4 décembre 2026, réglées à l'oreille.** Elles font foi :
+  // je n'entends rien, elle oui. Quatre sons sont à zéro, et c'est un choix,
+  // pas un oubli — le crissement du freinage, le bourdon de la lanterne, le
+  // câble de l'oiseau et son atterrissage. Ne pas les « réparer ».
+  maitre: 0.44,
+  bande: 6300,       // le haut de la bande commune, en Hz
+  espace: 0.45,      // part d'espace : elle l'a plus que doublée
+  plancher: 0.005,   // le bruit de fond, remis après l'avoir retiré
   grave: 0.53,       // le roulement
-  sifflement: 0.15,  // le frottement des rails, qui ne vient qu'avec la vitesse
+  sifflement: 0.11,  // le frottement des rails, qui ne vient qu'avec la vitesse
   vent: 0.25,
-  joints: 0.45,      // le volume d'un joint
+  joints: 0.46,      // le volume d'un joint
   pas: 0.25,         // la distance entre deux joints (secondes à pleine vitesse)
   ecart: 0.275,      // l'écart des deux essieux d'un bogie
-  crissement: 0.35,  // le freinage
-  voix: 0.5,         // le maître des voix : oiseau, câble, déclic
-  cable: 170,        // la hauteur du câble, en Hz
-  declic: 2,         // l'interrupteur du réverbère
-  bourdon: 0.05,     // ce que la lanterne allumée laisse entendre
-  // --- l'oiseau, démonté le 26 novembre : « le bruit de l'oiseau est affreux » ---
-  cableVol: 0.8,     // le câble seul
-  ailes: 0.5,        // les ailes seules
-  chute: 0.5,        // l'atterrissage seul
-  // --- la musique, demandée le 27 novembre 2026 ---
-  musVol: 0.22,      // son volume, sous celui du monde
-  tonique: 110,      // la note basse, en Hz (110 = un la)
-  densite: 4,        // « gouttes » : secondes entre deux notes
-  lointain: 1400,    // le passe-bas qui la met derrière le monde
+  crissement: 0,     // éteint : le freinage ne s'entend que par le roulement
+  voix: 0.5,         // le maître des voix
+  cable: 70,         // la hauteur du câble, en Hz (sans effet : volume à zéro)
+  declic: 2,         // l'interrupteur du réverbère, poussé au maximum
+  bourdon: 0,        // éteint : la lanterne allumée ne s'entend pas
+  cableVol: 0,       // éteint : l'oiseau ne fait plus vibrer le fil
+  ailes: 0.5,        // il ne reste que les ailes
+  chute: 0,          // éteint : il ne s'écrase plus
+  musVol: 0.39,      // la musique, montée
+  tonique: 110,      // sans effet tant que la musique est un fichier
+  densite: 1.5,
+  lointain: 1400,    // le passe-bas qui met la musique derrière le monde
 }
+
 type Reglages = typeof REGLAGES
 
 class Son {
   readonly ctx: AudioContext
   readonly reg: Reglages = { ...REGLAGES }
   readonly source: Record<'joint' | 'voix', Source> = { joint: 'synthese', voix: 'synthese' }
-  /** Le câble en essai. Mon pari : `frisson`. C'est son oreille qui tranche. */
-  variante: Cable = 'frisson'
+  /** Son choix du 4 décembre — sans effet tant que `cableVol` est à zéro. */
+  variante: Cable = 'corde'
   /** La musique en essai. `piano` est le morceau qu'elle a apporté le 4 décembre. */
   musique: Musique = 'piano'
   /**
@@ -491,11 +492,12 @@ class Son {
   private musiqueFichier(): void {
     const buf = this.fichier
     if (!buf) return
-    let vivant = true
     const F = Son.FONDU
     const pas = Math.max(F + 1, buf.duration - F)
+    let vivant = true
+    let prochain = this.ctx.currentTime + 0.05
+
     const lancer = (quand: number) => {
-      if (!vivant) return
       const src = this.ctx.createBufferSource()
       src.buffer = buf
       const g = this.ctx.createGain()
@@ -517,13 +519,29 @@ class Son {
       src.start(quand)
       src.stop(quand + pas + 0.1)
       this.vivants.push({ arreter: () => { try { src.stop() } catch { /* déjà fini */ } } })
-      this.minuterie = window.setTimeout(
-        () => lancer(this.ctx.currentTime + 0.05),
-        (pas - F) * 1000,
-      )
     }
-    // Le premier passage entre en fondu lui aussi : la musique ne tombe pas sur l'oreille.
-    lancer(this.ctx.currentTime + 0.05)
+
+    /**
+     * La boucle ne tient pas sur une seule minuterie de deux minutes.
+     *
+     * Un onglet qui passe derrière voit ses minuteries bridées — jusqu'à une
+     * par minute —, et un `setTimeout` de 115 s y arrive en retard, donc après
+     * le silence. On regarde donc souvent, et on **programme à l'avance** :
+     * l'horloge du son est la seule qui ne dérive pas. Si on arrive quand
+     * même en retard, on repart de maintenant plutôt que de programmer dans
+     * le passé — ce que l'API jouerait d'un coup, au milieu du fondu.
+     */
+    const veiller = () => {
+      if (!vivant) return
+      const t = this.ctx.currentTime
+      if (prochain < t) prochain = t + 0.05
+      while (prochain < t + 5) {
+        lancer(prochain)
+        prochain += pas - F
+      }
+      this.minuterie = window.setTimeout(veiller, 1000)
+    }
+    veiller()
     this.vivants.push({ arreter: () => { vivant = false } })
   }
 
