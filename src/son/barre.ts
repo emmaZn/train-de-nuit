@@ -6,36 +6,72 @@
  * et la signature y est déjà posée au milieu de la bande sombre, après deux
  * tours de réglage. On ne tranche donc pas par écrit : on rend les trois.
  *
- *   ?barre=b  — aujourd'hui + l'oreille, sur la ligne de la voie (référence)
+ *   ?barre=b  — aujourd'hui + le son, sur la ligne de la voie (référence)
  *   ?barre=a  — une barre au bas de l'écran, centrée, la signature au-dessus
  *   ?barre=c  — une seule ligne dans la bande sombre : la signature à gauche,
  *               les commandes à droite, sur la même assise
+ *
+ * Et deux dessins à regarder, demandés le 5 décembre :
+ *
+ *   ?picto=contraste  — le disque mi-plein, à la place de l'œil (défaut)
+ *   ?picto=astre      — le soleil la nuit, la lune le jour : ce que le clic donne
  *
  * Rien ici n'est du code de production : ce fichier ne sert qu'à faire des
  * images.
  */
 
-/** L'oreille : un trait, comme l'œil. Jamais dessinée ailleurs pour l'instant. */
-const OREILLE = `<svg width="24" height="24" viewBox="0 0 24 24" fill="none"
-  stroke="currentColor" stroke-width="1" stroke-linecap="round" stroke-linejoin="round">
-  <path d="M6.5 10.5a5.5 5.5 0 0 1 11 0c0 3-2.2 4.2-3.3 5.6-.8 1-.5 3.4-2.7 3.4-1.6 0-2.3-1.2-2.3-2.4"/>
-  <path d="M9.8 10.6a2.2 2.2 0 0 1 4.4 0c0 1.8-1.9 2.3-2.3 3.9"/>
-</svg>`
+/* Tous les pictos suivent la grammaire de l'œil : une boîte de 24, un trait de
+   1,25 et un intérieur à peine éclairé plutôt que rempli — sans quoi le dessin
+   disparaît sur la nuit encre ou tranche sur le papier du jour. */
+const OUVRE = `<svg viewBox="0 0 24 24" width="24" height="24" fill="none"
+  stroke="currentColor" stroke-width="1.25" stroke-linecap="round" stroke-linejoin="round"
+  aria-hidden="true" focusable="false">`
+
+/** Le cône du haut-parleur, seul : le son est là, il ne sonne pas encore. */
+const CONE = `<path d="M12.5 5.5 L7.7 9.6 H4.5 V14.4 H7.7 L12.5 18.5 Z"
+  fill="currentColor" fill-opacity="0.18"/>
+  <path d="M12.5 5.5 L7.7 9.6 H4.5 V14.4 H7.7 L12.5 18.5 Z"/>`
+
+/** Les deux ondes : elles n'apparaissent que quand le son est ouvert. */
+const ONDES = `<path d="M14.7 9.55 A3.3 3.3 0 0 1 14.7 14.45"/>
+  <path d="M16.9 7.6 A6.2 6.2 0 0 1 16.9 16.4"/>`
+
+const SON_ETEINT = `${OUVRE}${CONE}</svg>`
+const SON_OUVERT = `${OUVRE}${CONE}${ONDES}</svg>`
+
+/** Le disque mi-plein : neutre comme l'œil, il ne dit ni le jour ni la nuit. */
+const CONTRASTE = `${OUVRE}<path d="M12 4.4 a7.6 7.6 0 0 1 0 15.2 z"
+  fill="currentColor" fill-opacity="0.32" stroke="none"/>
+  <circle cx="12" cy="12" r="7.6"/></svg>`
+
+/** Le soleil : montré la nuit, parce que c'est ce que le clic donne. */
+const SOLEIL = `${OUVRE}<circle cx="12" cy="12" r="3.6"
+  fill="currentColor" fill-opacity="0.18"/>
+  <circle cx="12" cy="12" r="3.6"/>
+  <path d="M12 3.8 V6.2 M12 17.8 V20.2 M3.8 12 H6.2 M17.8 12 H20.2
+    M6.2 6.2 L7.9 7.9 M16.1 16.1 L17.8 17.8
+    M6.2 17.8 L7.9 16.1 M16.1 7.9 L17.8 6.2"/></svg>`
+
+/** La lune : montrée le jour, pour la même raison. */
+const LUNE = `${OUVRE}<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"
+  fill="currentColor" fill-opacity="0.18"/>
+  <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>`
 
 const CSS = `
-.spike-oreille{
+.spike-son-bouton{
   position:fixed;z-index:3;display:flex;padding:6px;border:0;background:none;
   color:var(--trait);opacity:var(--faible);cursor:pointer;transition:opacity .6s ease;
   top:calc(var(--haut-voie) - 18px);right:calc(var(--marge-ecran) + 86px);
 }
-.spike-oreille:hover,.spike-oreille:focus-visible{opacity:var(--fort)}
+.spike-son-bouton:hover,.spike-son-bouton:focus-visible{opacity:var(--fort)}
+.spike-son-bouton[aria-pressed="true"]{opacity:var(--fort)}
 
 /* --- A : une barre au bas de l'écran --- */
 body[data-barre="a"] .spike-barre{
   position:fixed;left:50%;bottom:calc(var(--marge-ecran) + 2px);transform:translateX(-50%);
   z-index:4;display:flex;align-items:center;gap:18px;
 }
-body[data-barre="a"] .spike-oreille,
+body[data-barre="a"] .spike-son-bouton,
 body[data-barre="a"] .oeil,
 body[data-barre="a"] .langues{position:static;top:auto;right:auto;transform:none}
 body[data-barre="a"] .signature{
@@ -49,7 +85,7 @@ body[data-barre="c"] .spike-barre{
   transform:translateY(-50%);
   z-index:4;display:flex;align-items:center;gap:18px;
 }
-body[data-barre="c"] .spike-oreille,
+body[data-barre="c"] .spike-son-bouton,
 body[data-barre="c"] .oeil,
 body[data-barre="c"] .langues{position:static;top:auto;right:auto;transform:none}
 body[data-barre="c"] .signature{left:var(--marge-ecran);transform:translate(0,-50%)}
@@ -62,14 +98,40 @@ export function monterLaBarre(variante: 'a' | 'b' | 'c'): void {
   document.head.append(style)
   document.body.dataset.barre = variante
 
-  const oreille = document.createElement('button')
-  oreille.type = 'button'
-  oreille.className = 'spike-oreille'
-  oreille.setAttribute('aria-label', 'Ouvrir le son')
-  oreille.innerHTML = OREILLE
+  const bouton = document.createElement('button')
+  bouton.type = 'button'
+  bouton.className = 'spike-son-bouton'
+  bouton.setAttribute('aria-label', 'Ouvrir le son')
+  bouton.setAttribute('aria-pressed', 'false')
+  bouton.innerHTML = SON_ETEINT
+  // JETABLE : le bouton ne branche rien, il ne fait que montrer ses deux états.
+  bouton.addEventListener('click', () => {
+    const ouvert = bouton.getAttribute('aria-pressed') !== 'true'
+    bouton.setAttribute('aria-pressed', String(ouvert))
+    bouton.innerHTML = ouvert ? SON_OUVERT : SON_ETEINT
+  })
+
+  // L'œil : on remplace son dessin, pas son bouton — c'est le vrai qui doit
+  // bouger. Le mode ne change qu'au rechargement, donc Vue ne redessine pas
+  // par-dessus.
+  const picto = new URLSearchParams(location.search).get('picto')
+  const habiller = (oeil: Element) => {
+    if (picto === 'astre') {
+      const nuit = document.documentElement.dataset.mode !== 'jour'
+      oeil.innerHTML = nuit ? SOLEIL : LUNE
+    } else {
+      oeil.innerHTML = CONTRASTE
+    }
+  }
 
   if (variante === 'b') {
-    document.body.append(oreille)
+    document.body.append(bouton)
+    const seul = () => {
+      const oeil = document.querySelector('.oeil')
+      if (!oeil) return window.setTimeout(seul, 120)
+      habiller(oeil)
+    }
+    seul()
     return
   }
 
@@ -82,7 +144,8 @@ export function monterLaBarre(variante: 'a' | 'b' | 'c'): void {
     const oeil = document.querySelector('.oeil')
     const langues = document.querySelector('.langues')
     if (!oeil || !langues) return window.setTimeout(prendre, 120)
-    barre.append(oreille, oeil, langues)
+    habiller(oeil)
+    barre.append(bouton, oeil, langues)
   }
   prendre()
 }
