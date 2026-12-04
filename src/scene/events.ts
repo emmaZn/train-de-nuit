@@ -52,9 +52,13 @@ export type SceneEvents = {
    */
   birdFell: () => void
   /**
-   * JETABLE (spike du son, branche `spike-son`) : la vitesse du train, 0 à 1,
-   * à chaque image. Le son n'a pas d'horloge à lui : il intègre celle-ci, et
-   * ses joints de rail tombent donc à la distance, comme les roues avancent.
+   * La vitesse du train, 0 à 1, à chaque image.
+   *
+   * C'est tout ce que le son demande à la scène, et c'est ce qui lui évite
+   * d'avoir une horloge à lui : il intègre cette vitesse, et ses joints de
+   * rail tombent donc **à la distance**, comme les roues avancent et comme le
+   * massif tourne (CONCEPT §6). Le train s'arrête, les joints cessent — il n'y
+   * a rien à couper, c'est le sol qui se tait.
    */
   roulement: (vitesse: number) => void
 }

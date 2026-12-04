@@ -1370,7 +1370,7 @@ export class Scene {
     this.emettreRideau()
     // La fumée dérive avec la vitesse, pas avec l'horloge.
     this.fumee?.update(dt, this.train?.vitesse ?? 0)
-    // JETABLE (spike du son) : la seule chose dont le son a besoin.
+    // La seule chose dont le son a besoin. Voir `SceneEvents['roulement']`.
     this.emitter.emit('roulement', this.train?.vitesse ?? 0)
     this.rendreReflet()
   }
