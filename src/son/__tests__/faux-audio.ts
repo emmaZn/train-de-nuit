@@ -53,6 +53,8 @@ export type FauxContexte = {
   tamponDecode: AudioBuffer | null
   /** Fait avancer l'horloge du son, la seule que le moteur regarde. */
   avancer(secondes: number): void
+  /** Déclaré explicitement : les tests s'en servent pour fabriquer un morceau. */
+  createBuffer(canaux: number, longueur: number, taux: number): AudioBuffer
   [cle: string]: unknown
 }
 
