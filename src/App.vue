@@ -1,9 +1,8 @@
 <script setup lang="ts">
-import { computed, provide, ref, watch } from 'vue'
+import { computed, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
+import BarreCommandes from '@/components/BarreCommandes.vue'
 import CommandeReverbere from '@/components/CommandeReverbere.vue'
-import ModeButton from '@/components/ModeButton.vue'
-import LangueButton from '@/components/LangueButton.vue'
 import Signature from '@/components/Signature.vue'
 import EtoilesListe from '@/components/EtoilesListe.vue'
 import NavFrise from '@/components/NavFrise.vue'
@@ -11,6 +10,7 @@ import PanneauDeparts from '@/components/PanneauDeparts.vue'
 import RepliquesOiseaux from '@/components/RepliquesOiseaux.vue'
 import StarTooltip from '@/components/StarTooltip.vue'
 import { FRAME_KEY, RIDEAU_KEY, SCENE_KEY, useScene } from '@/composables/useScene'
+import { useSon } from '@/composables/useSon'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
 const { scene, mode, frame, rideau, basculerMode } = useScene(canvas)
@@ -20,28 +20,9 @@ provide(SCENE_KEY, scene)
 provide(FRAME_KEY, frame)
 provide(RIDEAU_KEY, rideau)
 
-// JETABLE (spike du son) : rien n'est chargé sans `?son` dans l'adresse.
-// `?son` disparaît de l'adresse dès le premier changement de gare, et l'œil
-// recharge la page : sans mémoire, le panneau s'évaporerait en chemin.
-let veutSon = new URLSearchParams(location.search).has('son')
-try {
-  if (veutSon) sessionStorage.setItem('spike-son', 'oui')
-  else veutSon = sessionStorage.getItem('spike-son') === 'oui'
-} catch {
-  /* repli silencieux, comme le reste du site */
-}
-if (veutSon) {
-  let monte = false
-  watch(
-    scene,
-    (courante) => {
-      if (!courante || monte) return
-      monte = true
-      void import('@/son/spike').then((m) => m.monterSpikeSon(courante))
-    },
-    { immediate: true },
-  )
-}
+// Le son. Rien n'est chargé — ni Web Audio ni le morceau — avant que quelqu'un
+// l'ait demandé : le moteur arrive par `import()` dans `useSon`.
+const { ouvert: son, basculer: basculerSon } = useSon(scene)
 
 // Le CV s'écrit par-dessus la gare : tout ce qui est dessous, derrière le
 // voile, ne doit ni prendre le focus ni se laisser activer à l'aveugle.
@@ -70,9 +51,15 @@ const cvOuvert = computed(() => route.name === 'cv')
     <PanneauDeparts />
     <StarTooltip />
     <EtoilesListe />
-    <ModeButton :mode="mode" @change="basculerMode" />
-    <LangueButton />
     <Signature />
+    <!-- Dernier bloc du DOM, et c'est voulu : on tabule frise → gare → liste
+         des étoiles → commandes, l'ordre vérifié le 23 novembre 2026. -->
+    <BarreCommandes
+      :mode="mode"
+      :son="son"
+      @changer-mode="basculerMode"
+      @basculer-son="basculerSon"
+    />
   </div>
 </template>
 

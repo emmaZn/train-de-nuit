@@ -32,16 +32,11 @@ const promesse = (l: Langue): string =>
 </template>
 
 <style scoped>
-/* Sur la ligne de la voie, comme l'œil, et à sa droite : c'est l'œil qui se
-   décale, de la largeur de ce bloc-ci. Les deux sont les seules commandes
-   permanentes du site, elles tiennent ensemble dans le coin. */
+/* Il ne se pose plus lui-même : depuis le 5 décembre 2026 les trois commandes
+   permanentes sont rassemblées par `BarreCommandes`, au bas de l'écran. Il
+   était jusque-là dans le coin haut droit, sur la ligne de la voie, et c'est
+   l'œil qui se décalait de la largeur de ce bloc-ci. */
 .langues {
-  position: fixed;
-  /* Centré sur la voie comme l'œil : la moitié de la hauteur du texte, et non
-     la moitié d'une boîte de bouton — il n'y en a pas ici. */
-  top: calc(var(--haut-voie) - 6px);
-  right: var(--marge-ecran);
-  z-index: 3;
   display: flex;
   align-items: center;
   gap: 7px;

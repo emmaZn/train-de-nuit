@@ -28,25 +28,30 @@ const t = useTextes()
 .signature {
   position: fixed;
   /*
-   * **Au milieu de la bande sombre sous la voie**, et non à une marge du bord
-   * — Emmanuelle, le 25 novembre 2026 : « sur desktop c'est trop bas », puis
-   * « il reste centré entre le bas de l'écran et l'horizon ».
-   *
-   * `--y-voie` est posée par `useScene` à chaque cadrage : c'est la ligne de
-   * rail en pixels d'écran. La bande qui va d'elle au bas de la fenêtre est
-   * tout ce que le pied de page a pour lui, et elle change de hauteur avec le
-   * format — la voie descend quand la scène recule. Une marge en dur collait
-   * donc la ligne au bord ici, et la noyait dans le reflet là.
-   *
-   * Le repli de 100% vaut `bottom: 0` avant la première image de la scène,
-   * c'est-à-dire sous l'écran d'attente, où rien de ceci ne se voit.
+   * Depuis le 5 décembre 2026, elle remonte de 50 px : la barre des commandes
+   * s'est posée au bas de l'écran, sous elle. Les deux blocs se touchaient à
+   * 11 px quand il y en avait 41 au-dessus et 42 en dessous — on les lisait
+   * comme un seul pâté. À 50, l'écart intérieur passe à 21 px et l'ensemble
+   * reste centré dans la bande sombre à 2,5 px près.
    */
-  top: calc(var(--y-voie, 100%) + (100% - var(--y-voie, 100%)) / 2);
+  bottom: calc(var(--marge-ecran) + 50px);
+  /*
+   * Elle était **au milieu de la bande sombre sous la voie**, calée sur
+   * `--y-voie`, et non à une marge du bord — Emmanuelle, le 25 novembre
+   * 2026 : « sur desktop c'est trop bas », puis « il reste centré entre le
+   * bas de l'écran et l'horizon ».
+   *
+   * Ce calcul n'a plus lieu d'être : depuis que la barre des commandes est en
+   * bas, c'est le **bloc entier** — signature et barre — qui doit être centré
+   * dans cette bande, et non la ligne seule. Les deux marges du bord le font,
+   * et le mesuré le confirme : 35 px au-dessus du nom, 40 sous la barre, 21
+   * entre les deux.
+   */
   left: 50%;
   z-index: 3;
   /* Sans ça, le `z-index: -1` de la tache l'enverrait derrière le canvas. */
   isolation: isolate;
-  transform: translate(-50%, -50%);
+  transform: translateX(-50%);
   /* Rien à cliquer ici : le pied de page ne doit pas voler le survol des
      étoiles ni des oiseaux qui passent sous lui. */
   pointer-events: none;
@@ -110,15 +115,16 @@ const t = useTextes()
  * d'accueil est là.
  */
 @media (max-height: 480px) {
+  /*
+   * Sur un écran court — un téléphone couché fait 390 px de haut —, la bande
+   * sous la voie n'existe presque pas, et la signature y était posée à 16 px
+   * du bord : exactement là où la barre des commandes se tient maintenant.
+   *
+   * « A, retirer la signature si nécessaire », le 4 décembre 2026. C'est ici,
+   * et seulement ici, que c'est nécessaire : les commandes se gardent, le nom
+   * s'efface. Il est partout ailleurs.
+   */
   .signature {
-    /* Sur un écran court, la bande sous la voie n'existe presque pas : on
-       revient à une marge du bord, et c'est le `translateY` qu'on annule. */
-    top: auto;
-    bottom: 16px;
-    transform: translateX(-50%);
-  }
-
-  .signature::before {
     display: none;
   }
 }
