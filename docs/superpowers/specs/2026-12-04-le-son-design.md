@@ -45,11 +45,11 @@ son par son, à l'oreille.
 ## 3. Non-buts
 
 - **Aucun réglage pour le visiteur.** Pas de curseurs, pas de volume, pas de
-  choix de morceau. Il n'y a de réglage nulle part dans ce site : l'œil est un
-  geste, le réverbère est un jouet, le panneau des départs est un décor. Les
+  choix de morceau. Il n'y a de réglage nulle part dans ce site : le jour/nuit
+  est un geste, le réverbère est un jouet, le panneau des départs est un décor. Les
   dix-huit curseurs du spike sont **mon** outil et restent en développement.
 - **Pas de son sans geste.** La piste « le son arrive au premier départ, et
-  l'oreille ne paraît qu'après pour le faire taire » a été proposée le
+  la commande ne paraît qu'après pour le faire taire » a été proposée le
   27 novembre et refusée : « non ».
 - **Pas de son propre au mode jour.** Le jour est le négatif de la nuit à
   l'image ; personne n'a demandé qu'il le soit à l'oreille. On n'ouvre pas la
@@ -172,11 +172,11 @@ reproduiront si on les oublie :
 Trois places ont été rendues sur la scène qui tourne et regardées côte à côte
 (artefact du 4 décembre). **Elle a choisi A** : une barre au bas de l'écran.
 
-- Les trois commandes — l'oreille, l'œil, le FR/EN — **quittent le coin haut
-  droit** et se rassemblent au bas de l'écran, centrées.
-- L'œil et le FR/EN perdent le repère qu'ils avaient (centrés sur la ligne de la
-  voie, `--haut-voie`) et prennent celui du bas de l'écran. **Le haut redevient
-  la frise et rien d'autre.**
+- Les trois commandes — le son, le jour/nuit, le FR/EN — **quittent le coin
+  haut droit** et se rassemblent au bas de l'écran, centrées.
+- Le jour/nuit et le FR/EN perdent le repère qu'ils avaient (centrés sur la
+  ligne de la voie, `--haut-voie`) et prennent celui du bas de l'écran.
+  **Le haut redevient la frise et rien d'autre.**
 - **La signature remonte** juste au-dessus de la barre. Sur un écran court
   (`@media (max-height: 480px)`, c'est-à-dire un téléphone couché) elle est déjà
   posée à 16 px du bas, exactement là où la barre va : **là, et seulement là,
@@ -186,17 +186,62 @@ Trois places ont été rendues sur la scène qui tourne et regardées côte à c
   donc on tabule toujours frise → gare → liste des étoiles → commandes, comme
   vérifié le 23 novembre.
 
-**L'oreille** est un `<button>` au trait, de la même famille que l'œil (24 px,
-`--trait`, `--faible` au repos, `--fort` au survol et au focus). Elle ouvre le
-son au premier clic et le coupe au second — c'est le moyen d'arrêt que demande
-le §4. Elle est **éteinte par défaut**, et son état est mémorisé pour la visite
-suivante (`localStorage`, repli silencieux s'il est indisponible, comme le mode
-et la langue).
+### Les deux dessins
 
-Un son mémorisé « ouvert » **ne redémarre pas tout seul** à la visite suivante :
-le navigateur l'interdit sans geste, et le §3 le refuse de toute façon. La
-mémoire sert à retrouver l'oreille allumée au premier clic, pas à jouer sans
-qu'on demande.
+Rendus sur la scène qui tourne, en jour et en nuit, et regardés le 5 décembre.
+
+**Le son : un haut-parleur**, pas une oreille. Son état est le dessin lui-même —
+le cône seul quand il est éteint, le cône **et ses deux ondes** quand il est
+ouvert. Rien n'est barré par-dessus : la chose se met à sonner, c'est tout. Il
+n'y a donc pas de glyphe de repli à inventer.
+
+**Le jour/nuit : un astre**, pas un œil. Il montre **ce que le clic donne** : le
+soleil quand on est dans la nuit, la lune quand on est dans le jour. C'est un
+changement par rapport à l'œil, qui ne prenait pas parti — son étiquette est
+restée « basculer entre le jour et la nuit », et elle convient toujours.
+Conséquence pour le constructeur : `EyeButton.vue`, la classe `.oeil`, la clé
+`t.commandes.oeil` et les passages du CONCEPT qui parlent de « l'œil » **sont à
+renommer en même temps** ; laisser le nom mentir serait pire que le garder.
+
+Les deux suivent la grammaire que l'œil avait posée : boîte de 24, trait de
+1,25, intérieur à `fill-opacity` faible plutôt que rempli d'une couleur fixe —
+sans quoi le dessin disparaît sur la nuit encre et tranche sur le papier du
+jour. Le demi-disque de contraste a été regardé puis écarté.
+
+### Le bouton du son
+
+C'est un `<button>` de la même famille que les autres (24 px, `--trait`,
+`--faible` au repos, `--fort` au survol, au focus et quand le son est ouvert).
+Il ouvre le son au premier clic et le coupe au second — c'est le moyen d'arrêt
+que demande le §4. Il est **éteint par défaut**.
+
+**Au rechargement, il reste allumé.** C'est sa réponse du 5 décembre. Le
+jour/nuit recharge la page (`basculerMode` finit par `location.reload()`, parce
+que le mode doit être connu avant le premier pixel), ce qui détruit le contexte
+audio au milieu de la visite. Plutôt que de lui faire redemander le son parce
+qu'elle a changé la lumière :
+
+- l'état est mémorisé (`localStorage`, repli silencieux s'il est indisponible,
+  comme le mode et la langue) ;
+- après le rechargement, le bouton revient **allumé**, avec ses ondes, et le son
+  **reprend au premier geste du visiteur** — un clic n'importe où sur la page,
+  le plus souvent une gare dans la frise. Le navigateur interdit de jouer sans
+  geste ; c'est la seule façon de ne pas faire recliquer.
+- Il y a donc **une à deux secondes où le bouton est allumé sans rien dire**.
+  C'est le prix, et il est accepté.
+
+Ce n'est pas le son qui s'impose du §3 : il n'arrive jamais qu'après une demande
+explicite, dans cette visite ou la précédente, et il ne se rouvre jamais sans
+qu'un geste le permette.
+
+### Un point tranché sans elle
+
+- **Le CV recouvre le bouton.** `CvLigne.vue` s'ouvre en `position: fixed;
+  inset: 0; z-index: 20` et rend tout le dessous `inert` : la musique continue
+  et la commande d'arrêt est sous la feuille. **On laisse ainsi.** Échap ferme
+  le CV et sa croix aussi — les deux sont vérifiés depuis le 23 novembre —, donc
+  l'arrêt est à deux gestes, et ce n'est pas un son qui s'est imposé tout seul :
+  c'est le visiteur qui a ouvert le CV.
 
 ## 9. Ce qui est décidé — la mécanique
 
@@ -233,11 +278,11 @@ chaîne commune tranchée son par son.
   les ailes) sauf la musique, qui est un fichier — et le fichier passe par la
   même chaîne, ce qui est précisément ce que la règle demande.
 
-**Le geste du visiteur.** Quatre : une oreille à côté de l'œil ; une ligne
+**Le geste du visiteur.** Quatre : une marque à côté du jour/nuit ; une ligne
 `LE SON` au panneau des départs ; le son qui arrive au premier départ ; une
 barre en bas.
 
-- *L'oreille à côté de l'œil* : la plus simple, mais quatre marques dans le même
+- *La marque à côté du jour/nuit* : la plus simple, mais quatre marques au même
   coin — ça devient une barre de réglages, ce que le site n'a nulle part.
 - *La ligne au panneau des départs* : la plus proche de sa poésie (le vrai mêlé
   au faux, le texte qui appartient à l'appareil), mais elle ne vit qu'à
@@ -258,12 +303,13 @@ barre en bas.
   distance (les joints tombent à intervalle fixe de distance, pas de temps, et
   s'arrêtent avec le sol) ; la normalisation d'un fichier (0,49 / RMS, bornée) ;
   l'ordonnanceur de la boucle (un passage programmé en avance, un retard qui
-  repart de maintenant et non du passé) ; la mémoire de l'oreille et son repli
+  repart de maintenant et non du passé) ; la mémoire du bouton et son repli
   quand `localStorage` est indisponible ; le fait que rien ne se charge avant le
   geste.
-- **Le gabarit exact de la barre** : écarts, hauteur, alignement de l'oreille
-  sur le FR/EN, et la règle de la signature sur écran court.
+- **Le gabarit exact de la barre** : écarts, hauteur, alignement du
+  haut-parleur sur le FR/EN, et la règle de la signature sur écran court.
 - **La mise à jour du CONCEPT** : le son n'y existe pas. Il lui faut sa section,
   au même rang que « Décor et mouvements », et le §11 doit dire ce que le
   mouvement réduit fait du son.
-- **Les textes** : `aria-label` de l'oreille, en français et en anglais.
+- **Les textes** : `aria-label` du bouton du son, en français et en anglais ;
+  et le nouveau nom de ce qui s'appelait « l'œil », partout où il est écrit.

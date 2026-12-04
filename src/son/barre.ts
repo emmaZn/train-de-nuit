@@ -13,8 +13,9 @@
  *
  * Et deux dessins à regarder, demandés le 5 décembre :
  *
- *   ?picto=contraste  — le disque mi-plein, à la place de l'œil (défaut)
- *   ?picto=astre      — le soleil la nuit, la lune le jour : ce que le clic donne
+ *   ?picto=astre      — le soleil la nuit, la lune le jour : ce que le clic
+ *                     donne. Elle l'a choisi le 5 décembre, c'est le défaut.
+ *   ?picto=contraste  — le disque mi-plein, écarté, gardé pour comparer
  *
  * Rien ici n'est du code de production : ce fichier ne sert qu'à faire des
  * images.
@@ -116,12 +117,12 @@ export function monterLaBarre(variante: 'a' | 'b' | 'c'): void {
   // par-dessus.
   const picto = new URLSearchParams(location.search).get('picto')
   const habiller = (oeil: Element) => {
-    if (picto === 'astre') {
-      const nuit = document.documentElement.dataset.mode !== 'jour'
-      oeil.innerHTML = nuit ? SOLEIL : LUNE
-    } else {
+    if (picto === 'contraste') {
       oeil.innerHTML = CONTRASTE
+      return
     }
+    const nuit = document.documentElement.dataset.mode !== 'jour'
+    oeil.innerHTML = nuit ? SOLEIL : LUNE
   }
 
   if (variante === 'b') {
