@@ -105,7 +105,7 @@ type Cable = 'corde' | 'frisson' | 'sourd' | 'rien'
  * Et `fichier` est là pour la seule chose que je ne peux pas fabriquer : une
  * vraie musique, écrite par quelqu'un. Elle passe par la même chaîne.
  */
-type Musique = 'rien' | 'grain' | 'bourdon' | 'gouttes' | 'fichier'
+type Musique = 'rien' | 'piano' | 'grain' | 'bourdon' | 'gouttes' | 'fichier'
 
 /** Tout ce que les curseurs règlent. Ce sont ces valeurs-là qu'on se renvoie. */
 const REGLAGES = {
@@ -144,8 +144,8 @@ class Son {
   readonly source: Record<'joint' | 'voix', Source> = { joint: 'synthese', voix: 'synthese' }
   /** Le câble en essai. Mon pari : `frisson`. C'est son oreille qui tranche. */
   variante: Cable = 'frisson'
-  /** La musique en essai. Mon pari : `grain`. */
-  musique: Musique = 'grain'
+  /** La musique en essai. `piano` est le morceau qu'elle a apporté le 4 décembre. */
+  musique: Musique = 'piano'
   /**
    * La musique respire avec le train au lieu de couler à débit constant.
    * C'est ce qui la rattache au monde : elle enfle quand on roule, elle se
@@ -180,6 +180,15 @@ class Son {
   private vivants: { arreter: () => void }[] = []
   private minuterie: number | null = null
   private fichier: AudioBuffer | null = null
+  /**
+   * De combien il faut relever le morceau pour qu'il pèse comme mes musiques
+   * calculées. Mesuré sur le fichier, pas réglé à la main : un morceau
+   * masterisé sort à ~0,07 de RMS, là où une bande étroite de bruit sort à
+   * ~0,5 pour le même gain. Sans ça, `musVol` ne veut pas dire la même chose
+   * selon le caractère choisi — et le piano passait quatre fois **sous** le
+   * bruit du monde.
+   */
+  private gainFichier = 1
   /** JETABLE : la mesure, parce que je n'entends rien. */
   private readonly analyseur: AnalyserNode
   coups = 0
@@ -374,7 +383,7 @@ class Son {
     if (this.musique === 'grain') this.musiqueDeGrain()
     if (this.musique === 'bourdon') this.musiqueBourdon()
     if (this.musique === 'gouttes') this.musiqueGouttes()
-    if (this.musique === 'fichier') this.musiqueFichier()
+    if (this.musique === 'fichier' || this.musique === 'piano') this.musiqueFichier()
   }
 
   taireLaMusique(): void {
@@ -461,21 +470,94 @@ class Son {
     this.vivants.push({ arreter: () => { vivant = false } })
   }
 
-  /** `fichier` — une vraie musique, en boucle, par la même chaîne. */
+  /**
+   * `fichier` — une vraie musique, par la même chaîne.
+   *
+   * **Pas `src.loop = true`.** Un MP3 décodé porte le silence que l'encodeur
+   * ajoute au début et à la fin : en boucle sèche, ça fait un trou puis une
+   * reprise franche, toutes les deux minutes. On enchaîne donc deux passages
+   * qui se croisent sur `FONDU` secondes — la reprise ne s'entend plus, et le
+   * raccord musical non plus.
+   */
+  private static readonly FONDU = 2.5
+  /** sin et cos : leur somme des carrés fait 1, donc la puissance ne bouge pas. */
+  private static readonly COURBE_MONTEE = new Float32Array(
+    Array.from({ length: 64 }, (_, i) => Math.sin((Math.PI / 2) * (i / 63))),
+  )
+  private static readonly COURBE_DESCENTE = new Float32Array(
+    Array.from({ length: 64 }, (_, i) => Math.cos((Math.PI / 2) * (i / 63))),
+  )
+
   private musiqueFichier(): void {
-    if (!this.fichier) return
-    const src = this.ctx.createBufferSource()
-    src.buffer = this.fichier
-    src.loop = true
-    src.connect(this.gMusique)
-    src.start()
-    this.vivants.push({ arreter: () => src.stop() })
+    const buf = this.fichier
+    if (!buf) return
+    let vivant = true
+    const F = Son.FONDU
+    const pas = Math.max(F + 1, buf.duration - F)
+    const lancer = (quand: number) => {
+      if (!vivant) return
+      const src = this.ctx.createBufferSource()
+      src.buffer = buf
+      const g = this.ctx.createGain()
+      // Croisement à **puissance constante**, pas en ligne droite : deux
+      // passages d'un même morceau ne sont pas en phase, donc deux rampes
+      // droites creusent le raccord au milieu. Mesuré sur une boucle courte :
+      // le creux passe de 0,74 à 0,84 du niveau moyen (−2,6 dB → −1,5 dB).
+      // Le reste tient dans le tremblement propre du signal, qui va déjà de
+      // 0,87 à 1,12 de sa moyenne.
+      const plein = this.gainFichier
+      g.gain.setValueCurveAtTime(Son.COURBE_MONTEE.map((x) => x * plein), quand, F)
+      g.gain.setValueAtTime(plein, quand + F)
+      g.gain.setValueCurveAtTime(
+        Son.COURBE_DESCENTE.map((x) => x * plein),
+        quand + pas - F,
+        F,
+      )
+      src.connect(g); g.connect(this.gMusique)
+      src.start(quand)
+      src.stop(quand + pas + 0.1)
+      this.vivants.push({ arreter: () => { try { src.stop() } catch { /* déjà fini */ } } })
+      this.minuterie = window.setTimeout(
+        () => lancer(this.ctx.currentTime + 0.05),
+        (pas - F) * 1000,
+      )
+    }
+    // Le premier passage entre en fondu lui aussi : la musique ne tombe pas sur l'oreille.
+    lancer(this.ctx.currentTime + 0.05)
+    this.vivants.push({ arreter: () => { vivant = false } })
+  }
+
+  /**
+   * Le morceau du site. Chargé seulement quand le son s'ouvre : il ne doit
+   * jamais peser sur la première image (le relevé de l'étape 5 : l'écran
+   * d'attente n'attend que 120 ko).
+   */
+  async chargerLePiano(): Promise<boolean> {
+    try {
+      const rep = await fetch('/assets/son/piano.mp3')
+      if (!rep.ok) return false
+      this.poserLeFichier(await this.ctx.decodeAudioData(await rep.arrayBuffer()))
+      return true
+    } catch {
+      return false
+    }
   }
 
   async chargerMusique(f: File): Promise<void> {
-    this.fichier = await this.ctx.decodeAudioData(await f.arrayBuffer())
+    this.poserLeFichier(await this.ctx.decodeAudioData(await f.arrayBuffer()))
     this.musique = 'fichier'
     this.poserLaMusique()
+  }
+
+  /** Le RMS du morceau, échantillonné : un point sur sept suffit à le dire. */
+  private poserLeFichier(buf: AudioBuffer): void {
+    const d = buf.getChannelData(0)
+    let somme = 0
+    let n = 0
+    for (let i = 0; i < d.length; i += 7) { somme += d[i] * d[i]; n++ }
+    const rms = Math.sqrt(somme / Math.max(1, n))
+    this.gainFichier = Math.min(20, Math.max(0.5, 0.49 / Math.max(0.001, rms)))
+    this.fichier = buf
   }
 
   /** Le niveau de sortie, en RMS : la preuve qu'il sort quelque chose. */
@@ -863,6 +945,10 @@ export function monterSpikeSon(scene: Scene): void {
     son = new Son(ctx)
     // JETABLE : pour mesurer depuis la console ce que l'oreille juge.
     ;(window as unknown as { son: Son }).son = son
+    // Le morceau arrive après coup : le reste du son joue déjà pendant ce temps.
+    void son.chargerLePiano().then((bon) => {
+      if (bon && son?.musique === 'piano') son.poserLaMusique()
+    })
     bouton.textContent = 'couper le son'
     reglages.hidden = false
     if (!reglages.childElementCount) peupler(reglages, () => son)
@@ -989,6 +1075,7 @@ function peupler(hote: HTMLElement, obtenir: () => Son | null): void {
 
   // --- la musique : quatre caractères, un fichier, et sa respiration ---
   const musiques: { cle: Musique; nom: string }[] = [
+    { cle: 'piano', nom: 'piano' },
     { cle: 'grain', nom: 'grain' },
     { cle: 'bourdon', nom: 'bourdon' },
     { cle: 'gouttes', nom: 'gouttes' },
@@ -1008,7 +1095,7 @@ function peupler(hote: HTMLElement, obtenir: () => Son | null): void {
     b.type = 'button'
     b.textContent = m.nom
     b.dataset.cle = m.cle
-    b.setAttribute('aria-pressed', String(m.cle === 'grain'))
+    b.setAttribute('aria-pressed', String(m.cle === 'piano'))
     b.onclick = () => {
       const son = obtenir()
       if (!son) return
