@@ -308,6 +308,27 @@ export const SEUIL_MOBILE = 720
 export const ANCRE_FRISE = 120
 export const ANCRE_FRISE_MOBILE = 44
 
+/**
+ * Ce que la voie dégage à droite, là où les commandes se tiennent.
+ *
+ * `36 + 18 + 36 + 18 + 36` : les trois commandes permanentes — le son,
+ * l'astre, la langue —, mêmes boîtes et même écart que dans la barre du
+ * téléphone, parce que c'est le même composant qui se pose autrement. Puis
+ * 16 px de garde avant que la voie ne commence : sans eux, la voie s'arrête
+ * exactement là où la dernière commande finit, et les deux se touchent.
+ *
+ * **Il ne s'applique qu'au-dessus de `SEUIL_MOBILE`**, et c'est tout ce qu'il
+ * faut retenir : la voie dégage à droite si et seulement si quelque chose s'y
+ * tient. Sur téléphone les commandes sont en bas, le coin est vide, et les
+ * deux marges sont égales — c'est l'écart des gares qui tient la troisième
+ * gare hors du champ (voir le plancher de `ecartFrise`).
+ *
+ * Ce nombre a changé de côté du seuil trois fois en deux jours, chaque fois
+ * en suivant les commandes. S'il s'en détachait encore, ce serait le signe
+ * qu'il mesure autre chose et qu'il faut le renommer.
+ */
+export const DEGAGEMENT_COMMANDES = 36 + 18 + 36 + 18 + 36 + 16
+
 export const MARGE_FRISE = 200
 export const MARGE_FRISE_MOBILE = 175
 
@@ -338,22 +359,19 @@ export function margeVoie(largeur: number): number {
 }
 
 /**
- * Idem à droite, et c'est **exactement la même** depuis le 5 décembre 2026.
+ * Idem à droite, plus la place de ce qui s'y tient.
  *
- * Elle a dégagé 102 px de plus à droite pendant deux semaines, d'abord pour
- * les commandes du coin haut droit, puis — une journée — pour tenir la
- * troisième gare hors du champ sur un petit téléphone. Emmanuelle a tranché :
- * « la frise ne doit plus être asymétrique ». Rétrécir la voie d'un côté pour
- * cacher une gare était de toute façon payer avec la mauvaise monnaie : c'est
- * l'écart des gares qui décide combien il en tombe dans la bande, et c'est
- * donc lui qui doit s'en charger. Voir le plancher de `ecartFrise`.
+ * Sur grand écran, les trois commandes sont dans le coin haut droit, sur la
+ * ligne de la voie : la voie s'arrête avant elles. Sur téléphone elles sont
+ * dans la barre du bas, le coin est vide, et la marge est la même qu'à gauche
+ * — « la frise ne doit plus être asymétrique », le 5 décembre 2026.
  *
- * La fonction reste, parce que les deux côtés de la voie ne sont pas le même
- * endroit et que c'est au gabarit de dire s'ils se ressemblent ou non — pas à
- * chaque appelant de s'en souvenir.
+ * Rétrécir la voie pour cacher une gare, ce que ce nombre a fait pendant une
+ * journée, était payer avec la mauvaise monnaie : c'est l'écart des gares qui
+ * décide combien il en tombe dans la bande. Voir le plancher de `ecartFrise`.
  */
 export function margeVoieDroite(largeur: number): number {
-  return margeVoie(largeur)
+  return margeVoie(largeur) + (largeur < SEUIL_MOBILE ? 0 : DEGAGEMENT_COMMANDES)
 }
 
 /** Écartement minimal : en dessous, deux gares se chevaucheraient. */

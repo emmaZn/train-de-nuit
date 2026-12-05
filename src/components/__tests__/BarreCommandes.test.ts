@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, test } from 'vitest'
 import { ref } from 'vue'
 import BarreCommandes from '@/components/BarreCommandes.vue'
 import { SCENE_KEY } from '@/composables/useScene'
+import { SEUIL_MOBILE } from '@/scene/layout'
 
 /*
  * « Mmh peut-être qu'on pourrait créer une toolbar en bas ? » — le 4 décembre
@@ -52,12 +53,50 @@ describe('la barre des commandes', () => {
  * centré dans la bande sombre sous la voie, à 2,5 px près.
  */
 describe('le gabarit de la barre', () => {
+  /** Ce que le bloc `@media` du composant contient, et lui seul. */
+  async function surGrandEcran(): Promise<string> {
+    const css = (await import('@/components/BarreCommandes.vue?raw')).default
+    return /@media \(min-width: 720px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
+  }
+
   test('centrée, au bas de l’écran, 18 px entre les marques', async () => {
     const css = (await import('@/components/BarreCommandes.vue?raw')).default
     expect(css).toMatch(/position:\s*fixed/)
     expect(css).toMatch(/left:\s*50%/)
     expect(css).toMatch(/bottom:\s*var\(--marge-ecran\)/)
     expect(css).toMatch(/gap:\s*18px/)
+  })
+
+  /*
+   * Emmanuelle, le 5 décembre 2026 : « peut-être la barre de contrôle que sur
+   * mobile ; sur desktop tout reste en haut à côté de la frise ». Un seul
+   * composant, deux places — mêmes boîtes, même écart, même ordre.
+   */
+  test('sur grand écran, elle remonte sur la ligne de la voie, à droite', async () => {
+    const media = await surGrandEcran()
+    expect(media).toMatch(/right:\s*var\(--marge-ecran\)/)
+    // Centrée sur la voie : la moitié des 36 px de la boîte.
+    expect(media).toMatch(/top:\s*calc\(var\(--haut-voie\)\s*-\s*18px\)/)
+    // Et elle lâche la place du bas : sans ça les deux poses se cumulent.
+    expect(media).toMatch(/bottom:\s*auto/)
+    expect(media).toMatch(/left:\s*auto/)
+    expect(media).toMatch(/transform:\s*none/)
+  })
+
+  /*
+   * Le seuil du CSS et celui du gabarit doivent tomber sur le **même** pixel.
+   * `layout.ts` teste `largeur < SEUIL_MOBILE`, donc 720 est un grand écran :
+   * il faut `min-width: 720px`, et non le `max-width: 720px` habituel du
+   * dépôt, qui ferait dégager 160 px à la voie pour une barre encore en bas.
+   */
+  test('le seuil du CSS est celui du gabarit, au pixel près', async () => {
+    const css = (await import('@/components/BarreCommandes.vue?raw')).default
+    // Les commentaires ôtés : celui qui explique le choix nomme l'autre forme,
+    // et on cherche ce que le navigateur applique, pas ce qu'on en dit.
+    const regles = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    expect(regles).toMatch(/@media \(min-width: 720px\)/)
+    expect(regles).not.toMatch(/max-width:\s*720px/)
+    expect(SEUIL_MOBILE).toBe(720)
   })
 
   test('aucune commande ne se pose elle-même', async () => {

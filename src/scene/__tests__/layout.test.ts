@@ -50,6 +50,7 @@ import {
   fonduFrise,
   margeVoie,
   margeVoieDroite,
+  DEGAGEMENT_COMMANDES,
   toursMassif,
 } from '@/scene/layout'
 
@@ -585,21 +586,38 @@ describe('versCadre', () => {
 })
 
 /**
- * La frise dégageait 102 px à droite — 36 de l'œil, 14 d'écart, 36 du FR/EN,
- * 16 de garde — parce que les commandes étaient dans le coin haut droit.
- * Elles n'y sont plus depuis le 4 décembre 2026 : elles se rassemblent au bas
- * de l'écran.
+ * La voie dégage à droite exactement là où les commandes se tiennent, et
+ * nulle part ailleurs. Ce nombre a changé de côté du seuil trois fois en
+ * deux jours, et chaque fois pour la même raison bien comprise à l'envers.
  *
- * Le dégagement leur a survécu un jour, pour une autre raison : tenir la
- * troisième gare hors du champ sur un petit téléphone. Emmanuelle, le
- * 5 décembre 2026 : « la frise ne doit plus être asymétrique ». Il disparaît
- * donc pour de bon, et c'est **l'écart des gares** qui tient désormais la
- * troisième dehors — en s'écartant assez, et non en rétrécissant la voie.
+ * Le 4 décembre, les trois commandes descendent du coin haut droit vers une
+ * barre au bas de l'écran : le dégagement n'a plus d'objet sur grand écran,
+ * mais on le garde sur téléphone pour tenir la troisième gare hors du champ.
+ * Le 5 au matin, « la frise ne doit plus être asymétrique » : il disparaît
+ * aussi de là, et c'est l'**écart des gares** qui chasse la troisième.
+ * Le 5 au soir : « la barre de contrôle que sur mobile ; sur desktop tout
+ * reste en haut à côté de la frise ».
+ *
+ * D'où la règle, enfin alignée sur sa cause : **la voie dégage à droite si et
+ * seulement si quelque chose s'y tient.** Sur grand écran, les trois
+ * commandes ; sur téléphone, rien, et les deux marges sont égales.
  */
-test('la voie s’arrête à la même marge des deux côtés, à toutes les largeurs', () => {
-  for (const l of [320, 360, 390, 430, 600, 719, 1024, 1280, 1512, 1920, 2560]) {
+test('sur téléphone, la voie s’arrête à la même marge des deux côtés', () => {
+  // La barre est en bas : le coin haut droit est vide, il n'y a rien à
+  // dégager. C'est l'écart des gares qui tient la troisième dehors.
+  for (const l of [320, 360, 390, 430, 600, 719]) {
     expect(margeVoieDroite(l), `${l}px`).toBe(margeVoie(l))
   }
+})
+
+test('sur grand écran, la voie dégage la place des trois commandes', () => {
+  // 36 + 18 + 36 + 18 + 36 de commandes, puis 16 avant que la voie ne
+  // commence : les mêmes boîtes et le même écart que la barre du téléphone,
+  // parce que c'est le même composant qui se pose autrement.
+  for (const l of [720, 1024, 1280, 1512, 1920, 2560]) {
+    expect(margeVoieDroite(l) - margeVoie(l), `${l}px`).toBe(DEGAGEMENT_COMMANDES)
+  }
+  expect(DEGAGEMENT_COMMANDES).toBe(36 + 18 + 36 + 18 + 36 + 16)
 })
 
 test('les gares sont resserrées de cinq pour cent sur la largeur disponible', () => {
