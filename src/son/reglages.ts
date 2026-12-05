@@ -90,11 +90,18 @@ const VALEURS: Reglages = {
   ailes: 0.5,
 
   /*
-   * La musique seule descend : ×0,95 sur le 0,3 qu'elle venait de poser à
-   * l'oreille. Avec les +5 % du monde, cela creuse les dix points d'écart
-   * qu'elle a demandés entre le piano et le train.
+   * **La musique est loin derrière**, et c'est l'oreille qui l'y a mise, pas
+   * un calcul. Le 5 décembre 2026 : d'abord 0,39, puis 0,3 posé au curseur,
+   * puis « musique 5 % moins fort » — ce qui donnait 0,285 —, et enfin 0,15,
+   * repris au curseur le soir même et confirmé : « oui, 0,15 est la bonne
+   * valeur ».
+   *
+   * Moins de la moitié de ce qu'elle était le matin. Les 5 % demandés étaient
+   * un pas dans une direction, pas la mesure du pas : c'est en écoutant
+   * qu'elle a trouvé la distance. Le reste de la table garde son ×1,05 ; la
+   * musique, elle, est sortie du rapport.
    */
-  musVol: 0.285,
+  musVol: 0.15,
   lointain: 1400,
 
   /* La corde du fil télégraphique est à 70 Hz. Elle ne s'entend pas : son

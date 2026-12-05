@@ -40,25 +40,30 @@ describe('les réglages du 5 décembre', () => {
       declic: 2,
       voix: 0.525,
       ailes: 0.5,
-      musVol: 0.285,
+      musVol: 0.15,
       lointain: 1400,
     })
   })
 
   /*
-   * Le rééquilibrage lui-même, tenu à part : si quelqu'un retouche une de ces
-   * six valeurs sans l'autre, l'écart de 10 % entre la musique et le monde —
-   * ce qu'elle a demandé — disparaît en silence.
+   * La montée du monde, tenue à part : six valeurs qui ne valent rien seules.
+   * Si quelqu'un en retouche une sans les autres, le ×1,05 du 5 décembre
+   * devient une bosse dans la table et plus personne ne sait pourquoi.
+   *
+   * **La musique n'est plus dans ce compte**, et c'est voulu. Elle est partie
+   * à ×0,95, puis Emmanuelle l'a reprise au curseur le soir même et posée à
+   * **0,15** — moins de la moitié du 0,39 de départ. Les 5 % étaient un
+   * moment, pas une règle ; l'oreille a tranché après. Seule la liste des
+   * quinze valeurs la tient désormais.
    */
-  test('la musique a perdu 5 %, le monde en a pris 5', () => {
-    expect(REGLAGES.musVol).toBeCloseTo(0.3 * 0.95, 10)
+  test('le monde a pris 5 % le 5 décembre, et le maître n’a pas bougé', () => {
     expect(REGLAGES.plancher).toBeCloseTo(0.005 * 1.05, 10)
     expect(REGLAGES.grave).toBeCloseTo(0.53 * 1.05, 10)
     expect(REGLAGES.sifflement).toBeCloseTo(0.11 * 1.05, 10)
     expect(REGLAGES.vent).toBeCloseTo(0.25 * 1.05, 10)
     expect(REGLAGES.joints).toBeCloseTo(0.46 * 1.05, 10)
     expect(REGLAGES.voix).toBeCloseTo(0.5 * 1.05, 10)
-    // Et le maître n'a pas bougé : il porte la musique aussi.
+    // Il porte la musique aussi : le monter aurait monté les deux.
     expect(REGLAGES.maitre).toBe(0.44)
   })
 
