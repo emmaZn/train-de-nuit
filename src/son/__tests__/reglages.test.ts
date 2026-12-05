@@ -39,7 +39,7 @@ describe('les réglages du 5 décembre', () => {
       ecart: 0.275,
       declic: 2,
       voix: 0.525,
-      ailes: 0.5,
+      ailes: 0,
       musVol: 0.15,
       lointain: 1400,
     })
@@ -67,15 +67,30 @@ describe('les réglages du 5 décembre', () => {
     expect(REGLAGES.maitre).toBe(0.44)
   })
 
-  // §6 : « Ces quatre-là restent dans le code, à zéro, avec leur raison écrite
-  // à côté. On ne les supprime pas : ils ont été entendus et refusés, et
+  // §6 : « Ceux-là restent dans le code, à zéro, avec leur raison écrite à
+  // côté. On ne les supprime pas : ils ont été entendus et refusés, et
   // quelqu'un qui les retrouverait à zéro sans explication les réparerait. »
-  test.each(['crissement', 'bourdon', 'cableVol', 'chute'] as const)(
+  //
+  // La liste a changé le soir du 5 décembre 2026, sans changer de longueur :
+  // `cableVol` et `chute` en sortent, rallumés, et `ailes` y entre.
+  test.each(['crissement', 'bourdon', 'ailes'] as const)(
     '%s est à zéro, et c’est un choix',
     (cle) => {
       expect(REGLAGES[cle]).toBe(0)
     },
   )
+
+  /*
+   * L'oiseau du 5 décembre au soir, et c'est l'inverse de celui du matin :
+   * les ailes se taisent, le fil vibre, il s'écrase. Ce test tient le
+   * renversement entier, pour que remettre une seule des trois valeurs
+   * d'avant ne passe pas inaperçu.
+   */
+  test('de l’oiseau il reste le fil et l’atterrissage, plus les ailes', () => {
+    expect(REGLAGES.ailes).toBe(0)
+    expect(REGLAGES.cableVol).toBe(1)
+    expect(REGLAGES.chute).toBe(2)
+  })
 
   test('la table est figée : personne ne la modifie en cours de route', () => {
     expect(Object.isFrozen(REGLAGES)).toBe(true)

@@ -208,9 +208,11 @@ export class Monde {
   }
 
   /**
-   * L'oiseau qu'on fait tomber. Il ne reste **que les ailes** : le fil ne
-   * vibre plus (`cableVol`) et il ne s'écrase plus (`chute`). Les deux voix
-   * sont là, à zéro, pour la même raison que les deux autres.
+   * L'oiseau qu'on fait tomber. Depuis le soir du 5 décembre 2026, il ne
+   * reste **que le fil et l'atterrissage** : le fil vibre à l'envol comme à
+   * la pose (`cableVol`), il s'écrase pour de bon (`chute`), et ce sont les
+   * **ailes** qui sont passées à zéro. L'inverse exact de ce qui était écrit
+   * ici le matin même.
    */
   oiseau(): void {
     const t = this.ctx.currentTime
@@ -284,9 +286,10 @@ export class Monde {
   }
 
   /**
-   * L'atterrissage, à zéro. C'était un balayage de sinusoïde — une hauteur
-   * qui descend, donc un bruitage de dessin animé. Réécrit en bruit étouffé,
-   * puis éteint quand même : il ne s'écrase plus du tout.
+   * L'atterrissage. C'était un balayage de sinusoïde — une hauteur qui
+   * descend, donc un bruitage de dessin animé. Réécrit en bruit étouffé, il a
+   * été éteint un temps, puis rallumé le 5 décembre 2026 au soir, et fort :
+   * c'est cette version-là, un coup sourd de 130 ms, qu'elle a gardée.
    */
   private chute(quand: number): void {
     const gain = this.reg.voix * this.reg.chute
@@ -309,7 +312,7 @@ export class Monde {
   }
 
   /**
-   * Le fil télégraphique, à zéro. Une corde de Karplus-Strong : une ligne à
+   * Le fil télégraphique. Une corde de Karplus-Strong : une ligne à
    * retard rebouclée sur elle-même.
    *
    * Le nombre qui compte est `0.88`. À `0.965`, ça **divergeait** : un

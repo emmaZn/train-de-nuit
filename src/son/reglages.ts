@@ -87,7 +87,18 @@ const VALEURS: Reglages = {
    * en prendraient dix.
    */
   voix: 0.525,
-  ailes: 0.5,
+
+  /*
+   * **Les ailes se taisent**, et c'est le dernier état de l'oiseau, repris au
+   * curseur le 5 décembre 2026 au soir. Elles valaient 0,5 le matin ; le
+   * commentaire d'alors disait « de l'oiseau il ne reste que les ailes ».
+   * C'est l'inverse qui est vrai maintenant : il ne reste **que le fil et
+   * l'atterrissage** (`cableVol`, `chute`, juste en dessous).
+   *
+   * Les éclats de bruit étaient le bruitage, pas l'oiseau. Ce qu'on entend
+   * d'un oiseau qui part d'un fil télégraphique, c'est le fil.
+   */
+  ailes: 0,
 
   /*
    * **La musique est loin derrière**, et c'est l'oreille qui l'y a mise, pas
@@ -104,15 +115,36 @@ const VALEURS: Reglages = {
   musVol: 0.15,
   lointain: 1400,
 
-  /* La corde du fil télégraphique est à 70 Hz. Elle ne s'entend pas : son
-     volume, `cableVol`, est à zéro juste en dessous. */
+  /*
+   * **Le fil télégraphique**, la corde de Karplus-Strong de `monde.ts`.
+   * `cable` est sa hauteur, 70 Hz ; `cableVol` est son volume, et il n'est
+   * plus à zéro depuis le 5 décembre 2026 au soir : l'oiseau fait de nouveau
+   * vibrer le fil en s'envolant, et une seconde fois en se posant.
+   */
   cable: 70,
+  cableVol: 1,
+
+  /*
+   * **L'atterrissage**, lui aussi rallumé le même soir, et fort : 2, quand le
+   * curseur du panneau ne montait qu'à 1,6. La valeur a été posée à la main
+   * dans ce fichier, pas au curseur — j'ai remonté la borne du panneau pour
+   * qu'elle redevienne atteignable.
+   *
+   * 2 × `voix` (0,525) fait 1,05 de gain à l'entrée du monde : au-dessus de
+   * l'unité, et c'est le limiteur qui tient la sortie. C'est volontaire.
+   */
+  chute: 2,
 
   /*
    * ————————————————————————————————————————————————————————————————————————
-   * Les quatre que j'ai entendus et refusés. Ce sont des choix, pas des trous.
+   * Les deux que j'ai entendus et refusés. Ce sont des choix, pas des trous.
    * Ils restent dans le code à zéro, avec leur raison, parce que quelqu'un qui
    * les retrouverait à zéro sans explication les « réparerait » (spec §6).
+   *
+   * Ils étaient quatre jusqu'au soir du 5 décembre 2026. `cableVol` et
+   * `chute` sont remontés plus haut, rallumés ; `ailes`, qui n'était pas de
+   * ce compte, est descendu à zéro à leur place. Le nombre de voix éteintes
+   * n'a pas bougé — c'est l'oiseau qui a changé de son.
    * ————————————————————————————————————————————————————————————————————————
    */
 
@@ -123,12 +155,6 @@ const VALEURS: Reglages = {
   /** La lanterne allumée ne s'entend pas. Une lampe à huile ne bourdonne pas ;
       seul le déclic de l'interrupteur reste. */
   bourdon: 0,
-
-  /** L'oiseau ne fait plus vibrer le fil en s'envolant. */
-  cableVol: 0,
-
-  /** Il ne s'écrase plus. De l'oiseau il ne reste **que les ailes**. */
-  chute: 0,
 }
 
 export const REGLAGES: Readonly<Reglages> = Object.freeze(VALEURS)
