@@ -97,17 +97,24 @@ defineEmits<{ basculerSon: []; changerMode: [mode: Mode] }>()
    * n'a l'écriture courte que depuis la 18, et cette barre est d'abord celle
    * du téléphone. Le dépôt préfixe déjà ainsi (`VoletTexte`).
    *
-   * Le `padding` est serré — 4 px en haut, 14 px sur les côtés : « on peut
-   * réduire un peu le padding de la barre », le 5 décembre 2026. 6/16 a été
-   * rendu aussi, et ne se distinguait pas du 8/20 de départ. La pilule fait
-   * donc 44 px de haut : les 36 de la boîte, et le reste.
+   * Le `padding` est serré, et **nul en hauteur** : « on peut réduire un peu
+   * le padding de la barre », puis « le padding en hauteur surtout », le
+   * 5 décembre 2026. 8/20 au départ ; 6/16 rendu et indiscernable ; 4/14
+   * rendu ; 0/14 posé.
+   *
+   * À zéro, la pilule fait exactement la hauteur des boîtes — 36 px — et ses
+   * bouts deviennent des **demi-cercles exacts** (rayon 18, la moitié de la
+   * boîte). Ce n'est pas une coïncidence qu'on a gardée par hasard : c'est le
+   * plancher, et c'est là qu'elle se lit le plus comme une barre
+   * d'application. Les marques gardent leur air : chacune porte déjà 8 px
+   * autour de son dessin de 20, dans sa boîte de 36.
    *
    * Les trois nombres à tourner si c'est trop ou pas assez : ce `padding`, le
    * `28%` du trait, le `82%` du fond. Aucun n'est tenu par un test — ce sont
    * des réglages d'œil, pas des mesures qui tiennent quelque chose en place
    * (au contraire du `gap` et du `bottom`, qui le sont).
    */
-  padding: 4px 14px;
+  padding: 0 14px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--trait) 28%, transparent);
   background: color-mix(in srgb, var(--fond) 82%, transparent);
