@@ -111,4 +111,29 @@ const cvOuvert = computed(() => route.name === 'cv')
     color-mix(in srgb, var(--fondu-bord) 72%, transparent) 100%
   );
 }
+
+/*
+ * Et le téléphone en demande **encore moins** : un quart de la force du
+ * bureau. Le même dégradé vu sur l'appareil était « beaucoup trop appuyé et
+ * foncé » — jugé le 5 décembre 2026 sur la scène réelle, variante D sur cinq.
+ *
+ * Pourquoi l'écran de bureau ne suffit pas à régler le téléphone : le dégradé
+ * est en pourcentages, donc sa géométrie suit l'écran, mais 412 px tiennent
+ * dans sept centimètres de verre là où ils en font dix sur un Mac. Le même
+ * liseré y est deux fois plus près de l'œil, sur un fond que rien n'entoure.
+ *
+ * Les deux conditions, et pas seulement la largeur : un téléphone couché fait
+ * 844 px de large et prendrait sinon le réglage du bureau. C'est la paire que
+ * `GareIci.vue` emploie déjà pour la même raison.
+ */
+@media (max-width: 720px), (max-height: 480px) {
+  :root[data-mode='jour'] .fondu {
+    background: radial-gradient(
+      ellipse 78% 78% at 50% 50%,
+      transparent 52%,
+      color-mix(in srgb, var(--fondu-bord) 8.5%, transparent) 78%,
+      color-mix(in srgb, var(--fondu-bord) 18%, transparent) 100%
+    );
+  }
+}
 </style>
