@@ -55,39 +55,43 @@ defineEmits<{ basculerSon: []; changerMode: [mode: Mode] }>()
   gap: 18px;
 
   /*
-   * Le cadre — « qu'elle ressemble à une vraie barre de contrôle », le
-   * 5 décembre 2026. Deux choses seulement, et le site n'en a pas d'autres à
-   * offrir : un trait, et le fond.
+   * La pilule — « on peut encadrer la barre de contrôle ? Qu'elle ressemble à
+   * une vraie barre de contrôle », puis « ça devrait être plus "UI web" », le
+   * 5 décembre 2026. Un premier cadre a été posé à angles droits et regardé
+   * sur la scène du téléphone ; il faisait une boîte de plus dans un dessin
+   * qui en a déjà. Trois formes ont été rendues côte à côte, elle a pris
+   * celle-ci.
    *
-   * Le trait est au **fort** (0,95), et c'est la scène qui l'a décidé, pas le
-   * raisonnement. Il a d'abord été posé au murmure (0,2), en se disant qu'un
-   * cadre ne doit pas crier plus fort que son contenu : **invisible**. Puis au
-   * faible (0,42), le poids des marques qu'il contient : il se lisait sur le
-   * fond sombre, en haut contre la locomotive, et se noyait partout où le
-   * grain est dense — un cadre qui n'existe que sur trois côtés.
+   * C'est la seule chose du site qui ne suive pas la règle des angles droits,
+   * et c'est exactement ce qui la fait lire : la barre **n'appartient pas au
+   * dessin**. Elle flotte par-dessus, donc elle a le droit d'avoir la forme
+   * d'un objet d'écran plutôt que celle d'une plaque du décor.
    *
-   * La barre se tient sur la terre, là où le grain est le plus blanc. Rien
-   * d'à demi éteint ne s'y lit : seul un trait à pleine valeur tient contre
-   * lui. C'est, au fond, la règle du site — *blanc ou absent* — rappelée par
-   * l'endroit où la barre est posée.
+   * Le verre, et non un fond plein : la barre se tient sur la terre, là où le
+   * grain est le plus blanc, et un fond opaque y découperait un trou dans la
+   * montagne. Flou, le grain passe au travers — on voit qu'il y a quelque
+   * chose dessous, sans le lire. C'est ce qui la pose *sur* la scène au lieu
+   * de la creuser.
    *
-   * Il est tiré du jeton par `calc` et non écrit « 95 % », sans quoi les deux
-   * dériveraient en silence.
+   * Les deux valeurs du verre sont tirées des jetons par `color-mix`, jamais
+   * écrites en dur : le mode jour est une inversion exacte, et une couleur à
+   * elle ne tournerait pas avec lui. Les pourcentages, eux, ne sont pas des
+   * jetons d'encre — les jetons gradent de l'encre contre la scène, et ici
+   * c'est la matière de la vitre. Ils ont été réglés en regardant.
    *
-   * Le fond est celui du site, et c'est ce qui en fait un objet plutôt qu'un
-   * trait posé sur le vide : la barre masque le grain derrière elle, comme le
-   * corps du train masque la montagne. Dans la bande sombre sous la voie, où
-   * le reflet s'éteint déjà, on ne voit donc que le trait.
+   * `-webkit-` à la main : il n'y a pas d'autoprefixer dans la chaîne, Safari
+   * n'a l'écriture courte que depuis la 18, et cette barre est d'abord celle
+   * du téléphone. Le dépôt préfixe déjà ainsi (`VoletTexte`).
    *
-   * Aucun arrondi : le site n'a que des cercles (les points des gares) et des
-   * angles droits (la plaque, le cadran, le cadre du panneau).
-   *
-   * Les deux nombres à tourner si c'est trop ou pas assez : le `padding`
-   * ci-dessous, et le `calc` du trait.
+   * Les trois nombres à tourner si c'est trop ou pas assez : le `padding`, le
+   * `28%` du trait, le `82%` du fond.
    */
-  padding: 6px 12px;
-  border: 1px solid color-mix(in srgb, var(--trait) calc(var(--fort) * 100%), transparent);
-  background: var(--fond);
+  padding: 8px 20px;
+  border-radius: 999px;
+  border: 1px solid color-mix(in srgb, var(--trait) 28%, transparent);
+  background: color-mix(in srgb, var(--fond) 82%, transparent);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
 }
 
 /*
@@ -113,12 +117,17 @@ defineEmits<{ basculerSon: []; changerMode: [mode: Mode] }>()
     bottom: auto;
     left: auto;
     transform: none;
-    /* Et le cadre s'en va : en haut à côté de la frise, ce n'est plus une
-       barre mais une rangée de repères, comme les gares à sa gauche. Un cadre
-       y ferait un deuxième objet dans la bande qui n'en porte qu'un. */
+    /* Et la pilule s'en va **tout entière**. En haut à côté de la frise, ce
+       n'est plus une barre mais une rangée de repères, comme les gares à sa
+       gauche : un objet y ferait un deuxième corps dans la bande qui n'en
+       porte qu'un. Les cinq déclarations sont rendues une à une — un rayon ou
+       un flou oubliés laisseraient la pilule flotter dans le coin. */
     padding: 0;
     border: 0;
+    border-radius: 0;
     background: none;
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
   }
 }
 </style>

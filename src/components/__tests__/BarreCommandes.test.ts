@@ -89,37 +89,67 @@ describe('le gabarit de la barre', () => {
    * il faut `min-width: 720px`, et non le `max-width: 720px` habituel du
    * dépôt, qui ferait dégager 160 px à la voie pour une barre encore en bas.
    */
-  /*
-   * « On peut encadrer la barre de contrôle ? Qu'elle ressemble à une vraie
-   * barre de contrôle » — le 5 décembre 2026. Un trait et un fond : la
-   * grammaire du site n'en a pas d'autre.
-   *
-   * Le trait est au **fort**, et c'est la scène qui l'a décidé. Au murmure
-   * (0,2) il était invisible ; au faible (0,42), le poids des marques qu'il
-   * contient, il se lisait sur le fond sombre et se noyait partout où le
-   * grain est dense — un cadre qui n'existe que sur trois côtés. La barre se
-   * tient sur la terre, là où le grain est le plus blanc : rien d'à demi
-   * éteint ne s'y lit.
-   */
-  test('la barre du téléphone est un objet : un trait, un fond', async () => {
+  /** Les déclarations de `.barre`, commentaires ôtés. */
+  async function surTelephone(): Promise<string> {
     const css = (await import('@/components/BarreCommandes.vue?raw')).default
     const regles = css.replace(/\/\*[\s\S]*?\*\//g, '')
-    const barre = /\.barre \{([^}]*)\}/.exec(regles)?.[1] ?? ''
+    return /\.barre \{([^}]*)\}/.exec(regles)?.[1] ?? ''
+  }
+
+  /*
+   * « Ça devrait être plus "UI web" » — le 5 décembre 2026, après qu'un
+   * premier cadre à angles droits eut été posé et regardé. La pilule est ce
+   * qu'elle a choisi sur trois essais rendus sur la scène du téléphone.
+   *
+   * C'est la seule chose du site qui ne suive pas la règle des angles droits,
+   * et c'est voulu : la barre n'appartient pas au dessin, elle flotte
+   * par-dessus. Ce qui l'autorise à avoir la forme d'un objet d'écran.
+   */
+  test('sur téléphone, c’est une pilule : elle flotte au-dessus du dessin', async () => {
+    const barre = await surTelephone()
+    expect(barre).toMatch(/border-radius:\s*999px/)
     expect(barre).toMatch(/border:\s*1px solid/)
-    // Le fond du site, pas une couleur à lui : la barre masque le grain
-    // derrière elle comme le corps du train masque la montagne.
-    expect(barre).toMatch(/background:\s*var\(--fond\)/)
-    // Le trait tient au jeton, et non à un pourcentage qui dériverait de lui.
-    expect(barre).toMatch(/var\(--fort\)/)
-    // Aucun arrondi : le site n'a que des cercles et des angles droits.
-    expect(barre).not.toMatch(/border-radius/)
   })
 
-  test('sur grand écran, le cadre disparaît : c’est une rangée, pas une barre', async () => {
+  /*
+   * Le verre : le grain passe au travers, flou. C'est lui qui fait la pilule
+   * un objet posé sur la scène plutôt qu'un trou découpé dedans — un fond
+   * plein, à cet endroit, efface la terre qu'elle traverse.
+   *
+   * Les deux valeurs sont tirées des **jetons** et non écrites en dur : le
+   * mode jour est une inversion exacte, et une couleur à elle ne tournerait
+   * pas avec lui.
+   */
+  test('le verre est bâti sur les jetons, donc il s’inverse au jour', async () => {
+    const barre = await surTelephone()
+    expect(barre).toMatch(/background:\s*color-mix\(in srgb, var\(--fond\)/)
+    expect(barre).toMatch(/border:\s*1px solid color-mix\(in srgb, var\(--trait\)/)
+  })
+
+  /*
+   * Safari n'a l'écriture courte que depuis la 18, et ce bouton-ci est
+   * d'abord celui du téléphone. Le dépôt préfixe à la main (`VoletTexte`) :
+   * il n'y a pas d'autoprefixer dans la chaîne.
+   */
+  test('le flou est préfixé : sans ça, pas de verre sur iPhone', async () => {
+    const barre = await surTelephone()
+    expect(barre).toMatch(/-webkit-backdrop-filter:\s*blur\(/)
+    expect(barre).toMatch(/\n\s*backdrop-filter:\s*blur\(/)
+  })
+
+  /*
+   * Sur grand écran, tout cela doit **partir**, et pas seulement le trait :
+   * un rayon ou un flou oubliés laisseraient la pilule dans le coin haut
+   * droit, où il n'y a plus de barre mais une rangée de repères.
+   */
+  test('sur grand écran, la pilule disparaît tout entière', async () => {
     const media = await surGrandEcran()
     expect(media).toMatch(/border:\s*0/)
     expect(media).toMatch(/background:\s*none/)
     expect(media).toMatch(/padding:\s*0/)
+    expect(media).toMatch(/border-radius:\s*0/)
+    expect(media).toMatch(/-webkit-backdrop-filter:\s*none/)
+    expect(media).toMatch(/\n\s*backdrop-filter:\s*none/)
   })
 
   test('le seuil du CSS est celui du gabarit, au pixel près', async () => {
