@@ -40,10 +40,20 @@ test('App pose l’icône œil par-dessus la scène', async () => {
   expect(wrapper.find('button[aria-label="Basculer entre le jour et la nuit"]').exists()).toBe(true)
 })
 
-test('la gare ici affiche son nom et sa phrase', async () => {
+test('la gare ici affiche sa phrase', async () => {
   const wrapper = await monter()
-  expect(wrapper.text()).toContain('Emmanuelle Zenou')
   expect(wrapper.text()).toContain('Chaque étoile est quelqu’un qui est passé par ici.')
+})
+
+/*
+ * Emmanuelle, le 5 décembre 2026 : « enlève la signature je pense ». Son nom
+ * ne paraît donc plus nulle part sur l'écran — il reste dans le titre de la
+ * page, c'est-à-dire dans l'onglet et dans les résultats de recherche. Ce
+ * n'est pas un oubli : « pas d'égotrip » (CONCEPT §2), poussé jusqu'au bout.
+ */
+test('le nom ne paraît plus à l’écran', async () => {
+  const wrapper = await monter()
+  expect(wrapper.text()).not.toContain('Emmanuelle Zenou')
 })
 
 test('App pose la frise des gares par-dessus la scène', async () => {

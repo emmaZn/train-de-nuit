@@ -3,7 +3,6 @@ import { computed, provide, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import BarreCommandes from '@/components/BarreCommandes.vue'
 import CommandeReverbere from '@/components/CommandeReverbere.vue'
-import Signature from '@/components/Signature.vue'
 import EtoilesListe from '@/components/EtoilesListe.vue'
 import NavFrise from '@/components/NavFrise.vue'
 import PanneauDeparts from '@/components/PanneauDeparts.vue'
@@ -51,7 +50,6 @@ const cvOuvert = computed(() => route.name === 'cv')
     <PanneauDeparts />
     <StarTooltip />
     <EtoilesListe />
-    <Signature />
     <!-- Dernier bloc du DOM, et c'est voulu : on tabule frise → gare → liste
          des étoiles → commandes, l'ordre vérifié le 23 novembre 2026. -->
     <BarreCommandes

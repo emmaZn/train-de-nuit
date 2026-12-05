@@ -69,20 +69,17 @@ describe('le gabarit de la barre', () => {
 })
 
 /*
- * « A, retirer la signature si nécessaire » — le 4 décembre. Elle remonte de
- * 50 px pour laisser la place ; et sur un écran court — un téléphone couché
- * fait 390 px de haut — elle était déjà posée à 16 px du bas, exactement là où
- * la barre va. Là, et seulement là, elle s'efface.
+ * « A, retirer la signature si nécessaire », le 4 décembre 2026 : elle n'était
+ * retirée que sur un écran court. Le 5, elle l'est partout — « enlève la
+ * signature je pense ». La barre a donc le bas de l'écran pour elle seule, et
+ * c'est ce que ce test tient : plus personne au-dessus d'elle.
  */
-describe('la signature laisse la place', () => {
-  test('elle remonte au-dessus de la barre', async () => {
-    const css = (await import('@/components/Signature.vue?raw')).default
-    expect(css).toMatch(/bottom:\s*calc\(var\(--marge-ecran\)\s*\+\s*50px\)/)
-  })
-
-  test('sur un écran court, elle s’efface — c’est la barre qui a la place', async () => {
-    const css = (await import('@/components/Signature.vue?raw')).default
-    const court = css.slice(css.indexOf('@media (max-height: 480px)'))
-    expect(court).toMatch(/display:\s*none/)
+describe('la barre a le bas de l’écran pour elle', () => {
+  test('il n’y a plus de signature à décaler', async () => {
+    const app = (await import('@/App.vue?raw')).default
+    expect(app).not.toMatch(/Signature/)
+    // Et la barre est restée où elle était : au bas de l'écran, à sa marge.
+    const css = (await import('@/components/BarreCommandes.vue?raw')).default
+    expect(css).toMatch(/bottom:\s*var\(--marge-ecran\)/)
   })
 })

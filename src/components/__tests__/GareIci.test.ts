@@ -50,38 +50,23 @@ test('la mention ouvre la gare, sans prendre la voix', () => {
   expect(m).toMatch(/opacity:\s*var\(--faible\)/)
 })
 
-test('la phrase passe devant le pied de page', () => {
-  // « Pas d'égotrip : le site parle très peu d'Emmanuelle. Le cœur, ce sont
-  // les voyageurs » (CONCEPT §2). La hiérarchie le dit : la phrase de « ici »
-  // est plus grande et plus intense que le nom, qui est partout mais petit.
+/*
+ * Il y avait ici trois tests du pied de page — dont deux identiques, même nom
+ * et même corps. Ils comparaient la phrase de « ici » à la signature, et la
+ * tache de la signature à celle de la bulle.
+ *
+ * « Enlève la signature je pense », le 5 décembre 2026 : il n'y a plus de pied
+ * de page, donc plus rien à comparer. Ce qui survit de leur motif, c'est la
+ * règle elle-même — « pas d'égotrip » (CONCEPT §2) — et elle est désormais
+ * tenue par le site entier : le nom ne paraît plus nulle part à l'écran
+ * (`smoke.test.ts`). Reste à dire que la phrase est bien ce qu'il y a de plus
+ * fort sur « ici », et ça ne demande personne d'autre.
+ */
+test('la phrase est ce qu’il y a de plus fort sur « ici »', () => {
+  const src = source()
+  const phrase = regle(src, '\\.phrase')
   const taille = (r: string): number => Number(/font-size:\s*([\d.]+)px/.exec(r)?.[1] ?? 0)
-  const phrase = regle(source(), '\\.phrase')
-  const pied = regle(readFileSync('src/components/Signature.vue', 'utf8'), '\\.signature p')
-  expect(taille(phrase)).toBeGreaterThan(taille(pied))
   expect(phrase).toMatch(/opacity:\s*var\(--fort\)/)
-  expect(pied).toMatch(/opacity:\s*var\(--faible\)/)
-})
-
-test('la phrase passe devant le pied de page', () => {
-  // « Pas d'égotrip : le site parle très peu d'Emmanuelle. Le cœur, ce sont
-  // les voyageurs » (CONCEPT §2). La hiérarchie le dit : la phrase de « ici »
-  // est plus grande et plus intense que le nom, qui est partout mais petit.
-  const taille = (r: string): number => Number(/font-size:\s*([\d.]+)px/.exec(r)?.[1] ?? 0)
-  const phrase = regle(source(), '\\.phrase')
-  const pied = regle(readFileSync('src/components/Signature.vue', 'utf8'), '\\.signature p')
-  expect(taille(phrase)).toBeGreaterThan(taille(pied))
-  expect(phrase).toMatch(/opacity:\s*var\(--fort\)/)
-  expect(pied).toMatch(/opacity:\s*var\(--faible\)/)
-})
-
-test('le pied de page se lit aussi quand il tombe sur le train', () => {
-  // En bas de l'écran il est sur le reflet, et sur une fenêtre courte sur le
-  // corps de la loco : même remède et surtout mêmes arrêts que partout ailleurs.
-  const arrets = (src: string, sel: string): string[] =>
-    [...(new RegExp(`${sel}[^}]*\\}`).exec(src)?.[0] ?? '').matchAll(/(\d+)%\s*,?\s*transparent\)\s*(\d+)%/g)]
-      .map((m) => `${m[1]}/${m[2]}`)
-  const bulle = arrets(readFileSync('src/components/StarTooltip.vue', 'utf8'), '\\.bulle::before')
-  const pied = readFileSync('src/components/Signature.vue', 'utf8')
-  expect(arrets(pied, '\\.signature::before')).toEqual(bulle)
-  expect(regle(pied, '\\.signature')).toMatch(/isolation:\s*isolate/)
+  // Plus grande que la mention, le seul autre texte de la plaque.
+  expect(taille(phrase)).toBeGreaterThan(taille(regle(src, '\\.mention')))
 })

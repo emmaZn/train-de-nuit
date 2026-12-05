@@ -61,7 +61,11 @@ Front End Web Developer
 Chaque étoile est quelqu'un qui est passé par ici.
 ```
 
-Le nom et le titre sont en haut à gauche (comme sur la maquette). La phrase apparaît doucement, une seule fois par arrêt.
+La phrase apparaît doucement, une seule fois par arrêt. **Et c'est tout** : il n'y a ni nom ni titre sur « ici ».
+
+Le §4.1 les posait en haut à gauche, comme la maquette. Le 24 novembre 2026 ils sont devenus un pied de page, présent sur tout le site en petit — « on pouvait le laisser en footer en petit tout le temps, pas que sur "ici" ». Le 5 décembre, le pied de page est retiré à son tour : « enlève la signature je pense ».
+
+Son nom ne paraît donc **nulle part à l'écran**. Il reste dans le titre de la page — l'onglet du navigateur, les résultats de recherche, le lien qu'on partage. Ce n'est pas un oubli : c'est « pas d'égotrip » (§2) mené jusqu'à sa conséquence. Qui veut savoir à qui est ce train descend à « ailleurs », où le panneau des départs le dit.
 
 ### 4.2 plus loin — les oiseaux
 
@@ -273,7 +277,9 @@ bande étroite près de l'encre pleine.
 
 - **L'astre** (dans la barre du bas, simple trait clair, sans fond de bouton) : chaque clic **bascule de mode et recharge la page**, derrière l'écran d'attente qui remonte. Le choix est mémorisé pour la visite suivante (`localStorage`, clé `train-de-nuit:mode`, avec repli silencieux s'il est indisponible). C'est un `<button>` avec `aria-label="Basculer entre le jour et la nuit"`.
 
-  **C'était un œil, et il était dans le coin haut droit.** Les deux ont changé le 5 décembre 2026. Le dessin d'abord : l'œil ne prenait pas parti, il ne disait ni où l'on était ni où l'on allait. L'astre montre **ce que le clic donne** — le soleil quand on est dans la nuit, la lune quand on est dans le jour : un virage vers la lisibilité pour qui arrive, assumé. La place ensuite : quand le son a eu besoin d'une marque, le coin en comptait quatre. Les trois commandes permanentes — le son, l'astre, la langue — sont descendues dans une **barre centrée au bas de l'écran**, là où la signature était déjà posée et où la scène se vide exprès (le reflet s'y éteint, ses points y grisent). Ce qui est gagné n'est pas d'avoir une barre, c'est d'avoir **vidé le coin** : le haut de l'écran est redevenu la frise et rien d'autre, et la frise y a repris la pleine largeur. Sur un écran court — un téléphone couché —, c'est la signature qui s'efface, pas une commande.
+  **C'était un œil, et il était dans le coin haut droit.** Les deux ont changé le 5 décembre 2026. Le dessin d'abord : l'œil ne prenait pas parti, il ne disait ni où l'on était ni où l'on allait. L'astre montre **ce que le clic donne** — le soleil quand on est dans la nuit, la lune quand on est dans le jour : un virage vers la lisibilité pour qui arrive, assumé. La place ensuite : quand le son a eu besoin d'une marque, le coin en comptait quatre. Les trois commandes permanentes — le son, l'astre, la langue — sont descendues dans une **barre centrée au bas de l'écran**, là où la scène se vide exprès (le reflet s'y éteint, ses points y grisent). Ce qui est gagné n'est pas d'avoir une barre, c'est d'avoir **vidé le coin** : le haut de l'écran est redevenu la frise et rien d'autre, et la frise y a repris la pleine largeur — à **toutes** les largeurs : « la frise ne doit plus être asymétrique ». Le dégagement de 102 px lui a survécu une journée sur téléphone, pour une autre raison : tenir la troisième gare hors du champ (§11). C'est désormais **l'écart des gares** qui s'en charge, en s'écartant assez plutôt qu'en rétrécissant la voie — on déformait le gabarit de la voie pour corriger l'écartement des gares, c'était payer avec la mauvaise monnaie.
+
+  La signature partageait ce bas d'écran avec elle pendant une journée, remontée de 50 px. Elle est retirée le 5 décembre (§4.1) : la barre a le bas de l'écran pour elle seule.
 
   **Pourquoi recharger plutôt que fondre.** Un fondu d'une seconde entre la nuit et le papier passerait par un gris plat plein écran, et les deux modes n'ont pas le même jeu d'images du train : le rechargement règle les deux d'un coup, puisque le mode est alors connu **avant** le premier dessin. Il est lu dans `localStorage` par un script inline d'`index.html`, avant le moindre module, et posé en `data-mode` sur `<html>`. C'est l'écran d'attente qu'on réutilise, pas une dissolution neuve : le geste du site, à l'endroit.
 
