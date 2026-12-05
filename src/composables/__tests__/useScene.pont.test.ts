@@ -309,3 +309,158 @@ describe('la bascule de mode', () => {
     )
   })
 })
+
+/**
+ * **Partir à la touche et au pouce.**
+ *
+ * Le 5 décembre 2026 : « est-ce que tu peux ajouter la navigation avec les
+ * touches du clavier entre les gares », puis « A uniquement » et « non on
+ * allonge pas le voyage », puis « on fait cette modif aussi pour le swipe
+ * tactile déjà implémenté ».
+ *
+ * Une seule règle pour les deux entrées : un geste de départ fait partir pour
+ * la gare suivante ; si le train roule, il ne fait rien. C'est ici qu'elle se
+ * vérifie, parce que c'est ici qu'elle vit — les deux lecteurs, eux, sont
+ * purs et tenus ailleurs (`scene/glissement.test.ts`, `scene/clavier.test.ts`).
+ */
+describe('partir à la touche et au pouce', () => {
+  /** Un glissement franc vers la gauche, au milieu d'une fenêtre jsdom. */
+  function glisserAGauche() {
+    const y = 300
+    const milieu = window.innerWidth / 2
+    window.dispatchEvent(new PointerEvent('pointerdown', { clientX: milieu, clientY: y }))
+    window.dispatchEvent(new PointerEvent('pointerup', { clientX: milieu - 120, clientY: y }))
+  }
+
+  function appuyerFleche(cible: EventTarget = window) {
+    cible.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  }
+
+  const ou = (router: ReturnType<typeof monter>['router']) => router.currentRoute.value.name
+
+  test('la flèche droite part pour la gare suivante', async () => {
+    const { router } = monter()
+    await flushPromises()
+    expect(ou(router)).toBe('ici')
+    appuyerFleche()
+    await flushPromises()
+    expect(ou(router)).toBe('plus-loin')
+  })
+
+  test('la flèche gauche ne part pas : la ligne est à sens unique', async () => {
+    const { router } = monter()
+    await flushPromises()
+    window.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft' }))
+    await flushPromises()
+    expect(ou(router)).toBe('ici')
+  })
+
+  /*
+   * La règle. `partirVers` redirige un voyage en vol au lieu de le refuser :
+   * c'est donc à l'appelant de s'abstenir, et c'est ce que ce test tient.
+   */
+  test('le train en marche, la flèche ne fait rien', async () => {
+    const { router } = monter()
+    await flushPromises()
+    useVoyage().partirVers('ailleurs')
+    appuyerFleche()
+    await flushPromises()
+    expect(ou(router)).toBe('ici')
+  })
+
+  /*
+   * Le renversement du 24 novembre : deux glissements de suite faisaient deux
+   * gares, exprès. « Non on allonge pas le voyage. »
+   */
+  test('le train en marche, un second glissement ne fait rien', async () => {
+    const { router } = monter()
+    await flushPromises()
+    glisserAGauche()
+    await flushPromises()
+    expect(ou(router)).toBe('plus-loin')
+    // Le voyage est en cours : le magasin le sait, même si rien ne roule ici.
+    useVoyage().partirVers('plus-loin')
+    glisserAGauche()
+    await flushPromises()
+    expect(ou(router)).toBe('plus-loin')
+  })
+
+  /*
+   * La différence voulue avec le pouce : glisser sur un lien, c'est viser le
+   * lien ; appuyer sur la flèche avec un lien au focus, non.
+   */
+  test('un champ garde sa flèche, un lien de la frise non', async () => {
+    const { router } = monter()
+    await flushPromises()
+
+    const champ = document.createElement('input')
+    document.body.append(champ)
+    appuyerFleche(champ)
+    await flushPromises()
+    expect(ou(router), 'le champ garde sa flèche').toBe('ici')
+
+    const lien = document.createElement('a')
+    lien.href = '/plus-loin'
+    document.body.append(lien)
+    appuyerFleche(lien)
+    await flushPromises()
+    expect(ou(router), 'le lien, non').toBe('plus-loin')
+
+    champ.remove()
+    lien.remove()
+  })
+
+  test('le CV ouvert, la flèche ne part pas', async () => {
+    const { router } = monter()
+    await flushPromises()
+    await router.push('/ailleurs/cv')
+    await nextTick()
+    appuyerFleche()
+    await flushPromises()
+    expect(ou(router)).toBe('cv')
+  })
+
+  /*
+   * Les écouteurs de pointeur sont posés **derrière la garde du canevas** :
+   * sans canevas, il n'y a pas de scène, et le pouce ne fait rien. La touche,
+   * elle, n'a besoin de rien de tout cela — la navigation ne doit pas dépendre
+   * de WebGL.
+   */
+  test('sans canevas, la flèche part quand même', async () => {
+    setActivePinia(createPinia())
+    vi.spyOn(useTraces(), 'charger').mockImplementation(async () => {})
+    const Hote = defineComponent({
+      setup() {
+        useScene(ref(null))
+        return () => h('div')
+      },
+    })
+    const router = createAppRouter(createMemoryHistory())
+    mount(Hote, { global: { plugins: [router] } })
+    await flushPromises()
+    appuyerFleche()
+    await flushPromises()
+    expect(router.currentRoute.value.name).toBe('plus-loin')
+  })
+
+  /*
+   * On espionne `push` plutôt que de lire la route : démonter l'application
+   * remet `currentRoute` à la position de départ, dont le nom est `undefined`
+   * — on ne saurait plus distinguer « rien n'est parti » de « tout a été
+   * remis à zéro ». Le premier appui est le témoin : sans lui, ce test
+   * passerait même si l'écouteur n'avait jamais été posé.
+   */
+  test('démonté, la flèche ne part plus', async () => {
+    const { router, wrapper } = monter()
+    await flushPromises()
+    const espion = vi.spyOn(router, 'push')
+    appuyerFleche()
+    await flushPromises()
+    expect(espion).toHaveBeenCalledTimes(1)
+
+    wrapper.unmount()
+    appuyerFleche()
+    await flushPromises()
+    expect(espion).toHaveBeenCalledTimes(1)
+  })
+})

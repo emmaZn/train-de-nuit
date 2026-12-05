@@ -8,8 +8,9 @@ import { HORIZON } from '@/scene/layout'
 import type { Frame } from '@/scene/layout'
 import { COULEURS, loadMode, saveMode } from '@/scene/palette'
 import type { Mode } from '@/scene/palette'
-import { sensDuGlissement, surUnElementInteractif } from '@/scene/glissement'
-import { garePrecedente, gareSuivante } from '@/scene/types'
+import { estUnGlissement, surUnElementInteractif } from '@/scene/glissement'
+import { estUnDepart, surUneSaisie } from '@/scene/clavier'
+import { gareSuivante } from '@/scene/types'
 import { useTraces } from '@/stores/traces'
 import { useVoyage } from '@/stores/voyage'
 
@@ -188,32 +189,58 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
     geste = null
     if (!depart || depart.id !== event.pointerId || depart.consomme) return
     if (route.name === 'cv') return
-    const sens = sensDuGlissement(
+    const glisse = estUnGlissement(
       event.clientX - depart.x,
       event.clientY - depart.y,
       event.timeStamp - depart.temps,
       depart.x,
       window.innerWidth,
     )
-    if (!sens) return
-    /*
-     * D'où l'on compte : de la gare **visée** quand le train roule, et non de
-     * celle qu'il vient de quitter.
-     *
-     * `voyage.gare` reste la gare de départ pendant tout le trajet. Compter
-     * depuis elle rendait deux gestes de suite inutiles — le second redemandait
-     * la gare déjà visée — et faisait partir « en arrière » vers l'avant-
-     * dernière au lieu de revenir sur ses pas. Un glissement répond à ce qu'on
-     * a sous les yeux, et ce qu'on a sous les yeux pendant un trajet, c'est où
-     * l'on va.
-     */
-    const depuis = (enRoute.value && cible.value) || gare.value
-    const suivante = sens === 'suivante' ? gareSuivante(depuis) : garePrecedente(depuis)
-    // `partirVers` redirige un voyage en cours plutôt que de le refuser : on
-    // peut donc glisser pendant que le train roule, comme on peut cliquer une
-    // gare de la frise. C'est le routeur qui mène, ici comme là — la frise et
-    // le pouce ne doivent pas avoir deux chemins différents.
-    void router.push(`/${suivante}`)
+    if (glisse) partir()
+  }
+
+  /**
+   * **La règle, et il n'y en a qu'une** : la flèche et le pouce la traversent
+   * tous les deux. Sans ce point unique, les deux entrées dériveraient l'une
+   * de l'autre, et le site aurait deux grammaires.
+   *
+   * On part pour la gare **suivante**, comptée depuis celle qu'on a quittée,
+   * et **jamais pendant que le train roule**.
+   *
+   * ⚠️ Ces deux phrases renversent deux décisions du 24 novembre 2026, et
+   * c'est voulu — « A uniquement », « non on allonge pas le voyage », le
+   * 5 décembre. Ce qui était écrit ici disait de compter depuis la gare
+   * *visée* quand le train roulait, précisément pour qu'on puisse enchaîner
+   * deux glissements et traverser deux gares. C'est cela qui est retiré :
+   * aujourd'hui le second geste ne fait rien. Ne pas le « réparer ».
+   *
+   * `partirVers` redirige un voyage en vol au lieu de le refuser : c'est donc
+   * à l'appelant de s'abstenir, pas au magasin.
+   *
+   * Et c'est le routeur qui mène, ici comme pour la frise : les trois chemins
+   * — le clic, le pouce, la touche — n'en font qu'un.
+   */
+  function partir(): void {
+    if (route.name === 'cv') return
+    if (enRoute.value) return
+    void router.push(`/${gareSuivante(gare.value)}`)
+  }
+
+  /**
+   * La flèche droite.
+   *
+   * `preventDefault` **seulement si l'on part** : une flèche qu'on laisse
+   * passer doit rester entière pour celui à qui elle appartenait.
+   *
+   * La garde de saisie est plus étroite que celle du pouce, et `clavier.ts`
+   * dit pourquoi : un lien au focus ne garde pas sa flèche.
+   */
+  function surTouche(event: KeyboardEvent): void {
+    if (!estUnDepart(event)) return
+    if (surUneSaisie(event.target)) return
+    if (route.name === 'cv' || enRoute.value) return
+    event.preventDefault()
+    partir()
   }
 
   /** Le doigt sort de l'écran, ou le système reprend la main : ce n'était rien. */
@@ -223,6 +250,18 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
 
   onMounted(async () => {
     poserMode(mode.value)
+
+    /*
+     * La touche se pose **avant la garde du canevas**, et les écouteurs de
+     * pointeur après. Ce n'est pas une inattention : sans canevas il n'y a pas
+     * de scène, donc pas de `clicPx`, donc le pouce n'a rien à consulter pour
+     * savoir si l'appui a déjà servi. La flèche, elle, n'a besoin de rien de
+     * tout cela — et la navigation ne doit pas dépendre de WebGL.
+     *
+     * Pas `passive` : `surTouche` appelle `preventDefault` quand il part.
+     */
+    window.addEventListener('keydown', surTouche)
+
     if (!canvas.value) {
       // Pas de canevas, donc pas de scène, donc rien à attendre : l'écran
       // d'attente n'a personne pour le relever.
@@ -292,6 +331,7 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
   })
 
   onBeforeUnmount(() => {
+    window.removeEventListener('keydown', surTouche)
     window.removeEventListener('pointermove', surPointeur)
     window.removeEventListener('pointerdown', surAppui)
     window.removeEventListener('pointerup', surRelache)

@@ -9,9 +9,6 @@
  * de pointeur ne se vérifie qu'à la main sur un téléphone qu'on n'a pas.
  */
 
-/** Ce qu'un glissement demande, une fois lu. */
-export type Sens = 'suivante' | 'precedente'
-
 /**
  * Ce qu'il faut parcourir pour que ce soit un glissement, en pixels d'écran.
  *
@@ -50,25 +47,35 @@ export const BORD_SYSTEME = 24
 export const DUREE_MAX_MS = 800
 
 /**
- * Le sens d'un glissement, ou `null` si ce n'en est pas un.
+ * Ce geste fait-il partir le train ?
  *
  * Vers la gauche, on pousse la scène et la gare suivante arrive — le sens
  * d'un carrousel, et celui de la frise, où les gares défilent de la droite
  * vers la gauche à mesure que le train avance.
+ *
+ * **Vers la droite, rien.** Le 5 décembre 2026 : « A uniquement ». Jusque-là
+ * ce geste ramenait à la gare d'avant, et c'était un mensonge sur la ligne :
+ * elle est à sens unique. `finirEtape()` n'appelle que `gareSuivante()`,
+ * `etapesRestantes` ne compte que vers l'avant — le train ne recule jamais.
+ * Pousser à droite n'aurait donc pu signifier que « refais tout le tour »,
+ * trois étapes, ce que personne ne veut dire en poussant à droite.
+ *
+ * C'est pour cela que cette fonction ne rend plus un sens mais un oui ou un
+ * non : il n'y a plus de sens à lire, seulement un départ ou rien.
  */
-export function sensDuGlissement(
+export function estUnGlissement(
   dx: number,
   dy: number,
   dureeMs: number,
   departX: number,
   largeur: number,
-): Sens | null {
-  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return null
-  if (dureeMs > DUREE_MAX_MS) return null
-  if (departX <= BORD_SYSTEME || departX >= Math.max(largeur, 1) - BORD_SYSTEME) return null
-  if (Math.abs(dx) < COURSE_MIN) return null
-  if (Math.abs(dx) < DOMINANCE * Math.abs(dy)) return null
-  return dx < 0 ? 'suivante' : 'precedente'
+): boolean {
+  if (!Number.isFinite(dx) || !Number.isFinite(dy)) return false
+  if (dureeMs > DUREE_MAX_MS) return false
+  if (departX <= BORD_SYSTEME || departX >= Math.max(largeur, 1) - BORD_SYSTEME) return false
+  if (Math.abs(dx) < COURSE_MIN) return false
+  if (Math.abs(dx) < DOMINANCE * Math.abs(dy)) return false
+  return dx < 0
 }
 
 /**

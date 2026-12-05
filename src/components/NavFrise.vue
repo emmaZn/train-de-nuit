@@ -101,9 +101,15 @@ const entrees = computed(() => {
 </script>
 
 <template>
+  <!-- `aria-keyshortcuts` : la flèche droite fait partir le train
+       (`scene/clavier.ts`, 5 décembre 2026). Rien ne l'annonce à l'écran, et
+       c'est la règle du site — aucune aide, aucun réglage offert au visiteur.
+       Ceci est donc le seul endroit où elle peut s'apprendre, et il ne se voit
+       pas. -->
   <nav
     class="frise"
     :aria-label="t.frise.aria"
+    aria-keyshortcuts="ArrowRight"
     :style="{ '--ecart': `${ecart}px`, '--ancre': `${ancre}px`, '--marge': `${marge}px`, '--marge-droite': `${margeDroite}px`, '--fondu': `${fondu}px` }"
   >
     <div class="piste" :class="{ 'en-route': enRoute }" :style="{ '--legs': position }">

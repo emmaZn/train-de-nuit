@@ -406,3 +406,13 @@ describe('la colonne d’une gare tient dans la hauteur de la frise', () => {
     })
   }
 })
+
+/*
+ * Le 5 décembre 2026, la flèche droite fait partir le train (`scene/clavier.ts`).
+ * Rien ne l'annonce à l'écran — le site n'offre aucune aide au visiteur — donc
+ * ceci est le **seul** endroit où elle peut s'apprendre, et il est invisible.
+ */
+test('la frise annonce la flèche droite, pour qui ne voit pas l’écran', async () => {
+  const { wrapper } = await monter()
+  expect(wrapper.get('nav.frise').attributes('aria-keyshortcuts')).toBe('ArrowRight')
+})
