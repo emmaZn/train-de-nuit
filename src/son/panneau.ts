@@ -35,14 +35,14 @@ const BORNES: Record<keyof Reglages, { nom: string; min: number; max: number; pa
   ecart: { nom: 'écart du bogie', min: 0.03, max: 0.4, pas: 0.005 },
   declic: { nom: 'déclic du réverbère', min: 0, max: 2, pas: 0.02 },
   voix: { nom: 'voix (oiseau…)', min: 0, max: 1.2, pas: 0.01 },
-  ailes: { nom: 'ailes', min: 0, max: 1.6, pas: 0.02 },
+  ailes: { nom: 'ailes ⌀', min: 0, max: 1.6, pas: 0.02 },
   musVol: { nom: 'musique', min: 0, max: 0.8, pas: 0.01 },
   lointain: { nom: 'musique au loin (Hz)', min: 300, max: 12000, pas: 100 },
   cable: { nom: 'câble (Hz)', min: 70, max: 400, pas: 1 },
   crissement: { nom: 'crissement ⌀', min: 0, max: 1, pas: 0.01 },
   bourdon: { nom: 'bourdon de la lanterne ⌀', min: 0, max: 0.4, pas: 0.005 },
-  cableVol: { nom: 'câble (volume) ⌀', min: 0, max: 1.6, pas: 0.02 },
-  chute: { nom: 'atterrissage ⌀', min: 0, max: 1.6, pas: 0.02 },
+  cableVol: { nom: 'câble (volume)', min: 0, max: 1.6, pas: 0.02 },
+  chute: { nom: 'atterrissage', min: 0, max: 2.4, pas: 0.02 },
 }
 
 const CSS = `
