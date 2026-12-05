@@ -3,8 +3,8 @@
  *
  * Ce ne sont pas des valeurs par défaut : ce sont celles qu'elle a réglées à
  * l'oreille sur la scène qui tourne, entre le 25 novembre et le 4 décembre
- * 2026, avec un panneau de dix-huit curseurs qui existe encore en
- * développement (`src/son/panneau.ts`). La spec le dit en toutes lettres :
+ * 2026, avec le panneau de curseurs qui existe encore en développement
+ * (`src/son/panneau.ts`), un par nombre ci-dessous. La spec le dit en toutes lettres :
  * **ils font foi** (§6). Un test les tient, parce qu'un nombre sans gardien
  * se fait arrondir.
  */

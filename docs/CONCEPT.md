@@ -222,7 +222,7 @@ bande étroite près de l'encre pleine.
 
 ## 6. Décor et mouvements
 
-- **Fond** : nuit encre, `#151517` par défaut, avec une poussière d'étoiles. **Le site a deux modes** — la nuit, et le jour qui en est le négatif sur papier `#F2EEE6` —, et l'icône « œil » en haut à droite bascule de l'un à l'autre (voir « Les deux modes » ci-dessous).
+- **Fond** : nuit encre, `#151517` par défaut, avec une poussière d'étoiles. **Le site a deux modes** — la nuit, et le jour qui en est le négatif sur papier `#F2EEE6` —, et **l'astre**, au milieu de la barre du bas, bascule de l'un à l'autre (voir « Les deux modes » ci-dessous).
 - **L'ordre des plans** : le massif, puis **le ciel** — poussière et étoiles-voyageuses ensemble —, puis le **fond du plateau** (le voile du pied, les câbles de « plus loin », le décor éteint du quai d'« ailleurs »), puis les **lumières**, puis le **plateau** (les rails, le train — vitres comprises — la fumée, la terre, les oiseaux). Le ciel passe donc **devant la montagne** : son grain continue sur le flanc au lieu de s'arrêter net sur la silhouette, qui laissait le massif en masse noire au milieu d'un ciel dense. La poussière couvre tout l'écran **jusqu'à la voie**, et le voile du pied, qui passe devant elle, l'éteint doucement en approchant des rails — sans l'éteindre tout à fait : le pied du massif doit rester visible derrière la rame, sans quoi le train, n'ayant plus rien à masquer, flotte dans un trou au lieu d'y découper une silhouette. Sous la voie il n'y a plus de ciel : le reflet ne renvoie ni la poussière ni les étoiles — il renverrait le même grain une seconde fois, et des sosies d'étoiles qui ne répondent à rien.
   - **Le décor du quai** (le bâtiment, le banc, la valise, la bordure) est dans le fond du plateau : devant le ciel, derrière la rame. Le bâtiment cache donc les étoiles qui tombent derrière lui, et n'a pas de poussière sur son mur : une maison est pleine, une montagne ne l'est pas.
   - **Les lumières** — le réverbère et son faisceau, le cadre du panneau, l'horloge — sont dans leur propre plan, **devant le voile du pied** (qui sinon éteindrait le bas du faisceau) et **derrière la rame** (sinon le réverbère lui passerait par-dessus à chaque départ). Les vitres du train, elles, appartiennent à la rame : elles sont **dedans**, montées au milieu d'elle, et la fumée passe après elles.
@@ -271,11 +271,33 @@ bande étroite près de l'encre pleine.
   - **De jour, aucun dégradé nulle part.** Les quatre lumières de la gare gardent leur objet et perdent leur lueur — la lanterne, le cadran et ses aiguilles, le cadre du panneau, le grain des carreaux restent de l'encre ; le cône du faisceau, le halo de l'horloge et la lueur des vitres ne sont pas dessinés. « Ailleurs » perd donc son théâtre de jour : la scène se délave au lieu de s'assombrir, et il ne reste que le trait. C'est assumé.
   - **De jour, il n'y a plus de feuille de CV** : la page *est* la feuille. La plaque, son ombre et son bord perforé ne sont posés qu'en mode nuit — sans quoi l'inversion en ferait un rectangle presque noir sur une page beige.
 
-- **L'icône « œil »** (en haut à droite, simple trait clair, sans fond de bouton) : chaque clic **bascule de mode et recharge la page**, derrière l'écran d'attente qui remonte. Le choix est mémorisé pour la visite suivante (`localStorage`, clé `train-de-nuit:mode`, avec repli silencieux s'il est indisponible). C'est un `<button>` avec `aria-label="Basculer entre le jour et la nuit"`.
+- **L'astre** (dans la barre du bas, simple trait clair, sans fond de bouton) : chaque clic **bascule de mode et recharge la page**, derrière l'écran d'attente qui remonte. Le choix est mémorisé pour la visite suivante (`localStorage`, clé `train-de-nuit:mode`, avec repli silencieux s'il est indisponible). C'est un `<button>` avec `aria-label="Basculer entre le jour et la nuit"`.
+
+  **C'était un œil, et il était dans le coin haut droit.** Les deux ont changé le 5 décembre 2026. Le dessin d'abord : l'œil ne prenait pas parti, il ne disait ni où l'on était ni où l'on allait. L'astre montre **ce que le clic donne** — le soleil quand on est dans la nuit, la lune quand on est dans le jour : un virage vers la lisibilité pour qui arrive, assumé. La place ensuite : quand le son a eu besoin d'une marque, le coin en comptait quatre. Les trois commandes permanentes — le son, l'astre, la langue — sont descendues dans une **barre centrée au bas de l'écran**, là où la signature était déjà posée et où la scène se vide exprès (le reflet s'y éteint, ses points y grisent). Ce qui est gagné n'est pas d'avoir une barre, c'est d'avoir **vidé le coin** : le haut de l'écran est redevenu la frise et rien d'autre, et la frise y a repris la pleine largeur. Sur un écran court — un téléphone couché —, c'est la signature qui s'efface, pas une commande.
 
   **Pourquoi recharger plutôt que fondre.** Un fondu d'une seconde entre la nuit et le papier passerait par un gris plat plein écran, et les deux modes n'ont pas le même jeu d'images du train : le rechargement règle les deux d'un coup, puisque le mode est alors connu **avant** le premier dessin. Il est lu dans `localStorage` par un script inline d'`index.html`, avant le moindre module, et posé en `data-mode` sur `<html>`. C'est l'écran d'attente qu'on réutilise, pas une dissolution neuve : le geste du site, à l'endroit.
 
 - **Couleurs** : voir le tableau des deux modes ci-dessus ; opacités pour la hiérarchie (0.95 / 0.6 / 0.42 / 0.2), corps noirs `#0b0b0c` dans les sources.
+
+## 6 bis. Le son
+
+*Numérotée « 6 bis » et non « 7 » pour ne renuméroter ni les sections suivantes ni les dizaines de renvois « CONCEPT §9 / §11 / §12 » semés dans le code. C'est un rang, pas un rattachement : le son est au décor ce que le mouvement est au décor.*
+
+**Rien ne s'ouvre sans geste.** La piste « le son arrive au premier départ » a été proposée le 27 novembre 2026 et refusée d'un mot : « non ». Le navigateur l'interdit par ailleurs, mais c'est d'abord un choix — on n'entre pas chez quelqu'un en faisant du bruit.
+
+**Ce qui s'entend.** Trois choses durent : le **plancher** (un bruit de fond toujours là, même train à l'arrêt), le **roulement** (deux bandes, un grave et un sifflement, qui montent avec la vitesse) et le **vent** sur la crête, qui reste quand le train dort. Trois choses arrivent : les **joints de rail**, par paires — les deux essieux d'un bogie —, le **déclic** de l'interrupteur du réverbère, et les **ailes** de l'oiseau qui s'envole. Et derrière tout cela, **une musique au loin**, passée au filtre, qui monte quand le train roule et redescend à quai.
+
+**Une seule chaîne, et c'est la transposition du grain.** Tout — chaque voix, sans exception — traverse la même bande, le même espace et le même limiteur avant de sortir. C'est la règle du dessin reportée sur l'oreille : comme il n'y a qu'une matière à l'écran, *blanc ou absent*, il n'y a qu'une matière dans le son. Une voix branchée en direct sur la sortie sauterait le limiteur, et c'est exactement ce qu'il est là pour empêcher.
+
+**Les joints tombent à la distance, pas au temps.** Le son n'a pas d'horloge à lui : il intègre la vitesse que la scène émet à chaque image, exactement comme les roues avancent et comme le massif tourne (§6). Le train freine, les coups s'espacent ; il s'arrête, ils cessent. Il n'y a rien à couper — c'est le sol qui se tait.
+
+**Quatre voix ont été entendues et refusées**, et restent dans le code à zéro, avec leur raison : le long crissement du freinage (le freinage s'entend mieux par le roulement qui descend), le bourdon de la lanterne (une lampe à huile ne bourdonne pas), le fil télégraphique que l'oiseau faisait vibrer, et le bruit de sa chute. De l'oiseau il ne reste **que les ailes**.
+
+**Le geste qui l'ouvre et le coupe** est un haut-parleur, à gauche dans la barre du bas. Il a deux états et pas de barre oblique : le cône seul, ou le cône et ses ondes — l'état *est* le dessin. Le choix est mémorisé (`localStorage`, clé `train-de-nuit:son`). Basculer le jour/nuit recharge la page et détruit le contexte audio au milieu de la visite : le bouton **revient allumé** et le son reprend au premier geste du visiteur. Il y a donc une à deux secondes où il est allumé sans rien dire ; c'est le prix, et il est accepté.
+
+**Aucun réglage n'est offert au visiteur.** Les vingt nombres du son ont été trouvés à l'oreille sur la scène qui tourne, entre le 25 novembre et le 4 décembre 2026, avec un panneau de curseurs qui n'existe **qu'en développement** (`src/son/panneau.ts`, derrière `import.meta.env.DEV` et `?son`) : le lot de production n'en contient pas un octet. Ce qui se règle là, le visiteur l'a déjà reçu réglé.
+
+**Rien ne pèse avant qu'on l'ait demandé.** Ni Web Audio ni le morceau n'entrent dans le lot d'entrée : le moteur arrive par un `import()` dynamique, au clic. La première image ne paie pas le son de qui ne l'ouvre pas.
 
 ## 7. Assets disponibles
 
@@ -457,6 +479,7 @@ match /traces/{id} {
 ## 11. Contraintes transverses
 
 - **Mouvement réduit** (`prefers-reduced-motion`) : train à l'arrêt, gares en fondu, pas de dissolution (l'étoile apparaît simplement), pas de scintillement.
+  - **Et le son suit, sans rien de spécial.** La scène continue d'émettre sa vitesse à chaque image — elle vaut zéro, voilà tout. Le roulement et le sifflement tombent donc à zéro, la distance cesse de croître et les joints ne partent pas : il n'y a aucune branche « mouvement réduit » dans le son, c'est l'horloge de la distance qui s'en charge d'elle-même. Restent le **vent**, le **plancher** et la **musique**, posée à son niveau de quai. Un visiteur qui demande moins de mouvement entend donc une gare la nuit, et non un train qui roule sans bouger.
 - **Mobile** : moins de particules, scène recadrée, frise réduite (gare actuelle + prochaine), formulaires pleine largeur avec une marge de 16 px.
 - **Appui au doigt** : sur un écran tactile, il n'y a pas de survol. Un appui sur une étoile en révèle la phrase, un appui ailleurs la referme.
 - **Clavier** : la frise est une vraie navigation (`<nav>` + liens) ; focus visibles ; les étoiles récentes sont accessibles via une liste masquée visuellement.

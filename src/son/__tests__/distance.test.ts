@@ -51,3 +51,50 @@ describe('l’horloge de la distance', () => {
     expect(h.avancer(1, 0.1).length).toBeLessThanOrEqual(8)
   })
 })
+
+/*
+ * Le panneau de développement règle ces deux nombres pendant que le train
+ * roule : c'est ainsi qu'elle a trouvé 0,25 et 0,275, à l'oreille, sur la
+ * scène qui tourne. Un curseur qui ne changerait rien serait pire qu'un
+ * curseur absent — il mentirait sur ce qu'on entend.
+ */
+describe('régler l’horloge en cours de route', () => {
+  const regle = { pas: 0.25, ecart: 0.275 }
+
+  test('un pas plus court resserre les joints', () => {
+    const h = new HorlogeDistance(regle)
+    h.regler(0.05, 0.275)
+    // 0,1 de distance au pas de 0,05 : deux joints, donc quatre essieux.
+    expect(h.avancer(1, 0.1)).toHaveLength(4)
+  })
+
+  test('changer le pas ne lâche pas la distance déjà parcourue d’un coup', () => {
+    const h = new HorlogeDistance(regle)
+    // Deux images : `dt` est planché à `DT_MAX`, une seule de 0,2 n'en
+    // avancerait que 0,1.
+    h.avancer(1, 0.1)
+    h.avancer(1, 0.1) // 0,2 parcouru, aucun joint encore
+    h.regler(0.05, 0.275)
+    // Le nouveau pas compte **à partir d'ici** : les 0,2 d'avant ne doivent
+    // pas ressortir en quatre joints d'un seul coup.
+    expect(h.avancer(0, 0.1)).toEqual([])
+    expect(h.distance).toBeCloseTo(0.2, 6)
+  })
+
+  test('un écart réglé sépare autrement les deux essieux', () => {
+    const h = new HorlogeDistance(regle)
+    h.regler(0.25, 0.4)
+    h.avancer(1, 0.1)
+    h.avancer(1, 0.1)
+    const coups = h.avancer(1, 0.1)
+    expect(coups[1] - coups[0]).toBeCloseTo(0.4, 6)
+  })
+
+  test('le plancher du pas tient aussi quand on le règle', () => {
+    const h = new HorlogeDistance(regle)
+    h.regler(0.0001, 0.275)
+    // Planché à 0,03 : une image de 0,1 de distance donne au plus quatre
+    // joints, pas mille.
+    expect(h.avancer(1, 0.1).length).toBeLessThanOrEqual(8)
+  })
+})

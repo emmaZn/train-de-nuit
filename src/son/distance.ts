@@ -32,12 +32,26 @@ const AMORCE = 0.01
 export class HorlogeDistance {
   private parcourue = 0
   private dernierJoint = 0
-  private readonly pas: number
-  private readonly ecart: number
+  private pas: number
+  private ecart: number
 
   constructor(reglages: Pick<Reglages, 'pas' | 'ecart'>) {
     this.pas = Math.max(PAS_MINIMUM, reglages.pas)
     this.ecart = reglages.ecart
+  }
+
+  /**
+   * Deux curseurs du panneau de développement ont bougé.
+   *
+   * Le nouveau pas compte **à partir d'ici** : `dernierJoint` se recale sur la
+   * distance déjà parcourue. Sans ça, passer de 0,25 à 0,05 ferait ressortir
+   * d'un coup tous les joints que l'ancien pas n'avait pas encore franchis —
+   * une salve, exactement ce que `DT_MAX` existe pour empêcher ailleurs.
+   */
+  regler(pas: number, ecart: number): void {
+    this.pas = Math.max(PAS_MINIMUM, pas)
+    this.ecart = ecart
+    this.dernierJoint = this.parcourue
   }
 
   /** La distance parcourue depuis le début, dans l'unité de la vitesse. */

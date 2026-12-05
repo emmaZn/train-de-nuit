@@ -2,6 +2,7 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { Scene } from '@/scene/Scene'
 import { ecrireSonDemande, lireSonDemande } from '@/son/memoire'
+import { REGLAGES } from '@/son/reglages'
 import type { Moteur } from '@/son'
 
 /**
@@ -36,6 +37,8 @@ export function useSon(scene: Ref<Scene | null>) {
   let enVol: Promise<Moteur | null> | null = null
   let detacher: Array<() => void> = []
   let desarmer: (() => void) | null = null
+  /** Le démontage du panneau de développement, quand il y en a un. */
+  let demonterLePanneau: (() => void) | null = null
 
   async function ouvrir(): Promise<void> {
     if (moteur || enVol) return
@@ -57,10 +60,33 @@ export function useSon(scene: Ref<Scene | null>) {
     }
     moteur = obtenu
     brancher()
+    ouvrirLePanneau(obtenu)
+  }
+
+  /**
+   * Le panneau des curseurs, **en développement seulement**.
+   *
+   * Les deux verrous sont lus ici et nulle part ailleurs. `import.meta.env.DEV`
+   * est une constante au moment du lot : Rollup voit la condition fausse,
+   * élague la branche, et le panneau n'existe pas dans ce qui part en ligne.
+   * `?son` dans l'adresse évite qu'il s'ouvre sous les mains de qui développe
+   * autre chose.
+   */
+  function ouvrirLePanneau(obtenu: Moteur): void {
+    if (!import.meta.env.DEV) return
+    if (!new URLSearchParams(location.search).has('son')) return
+    void import('@/son/panneau').then(({ monterLePanneau }) => {
+      // Le son peut avoir été coupé pendant que le lot se chargeait : un
+      // panneau posé après coup montrerait des curseurs qui ne règlent rien.
+      if (moteur !== obtenu) return
+      demonterLePanneau = monterLePanneau(obtenu, REGLAGES)
+    })
   }
 
   function fermer(): void {
     desarmerLeGeste()
+    demonterLePanneau?.()
+    demonterLePanneau = null
     for (const d of detacher) d()
     detacher = []
     const parti = moteur
