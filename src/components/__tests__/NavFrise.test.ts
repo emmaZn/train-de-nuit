@@ -9,7 +9,7 @@ import { useVoyage } from '@/stores/voyage'
 import {
   ANCRE_FRISE,
   ANCRE_FRISE_MOBILE,
-  LARGEUR_LIBELLE_MOBILE,
+  LARGEUR_LIBELLE,
   SEUIL_MOBILE,
   ecartFrise,
   fonduFrise,
@@ -213,17 +213,34 @@ test('la gare à quai reste offerte, même si c’est la page courante', async (
  */
 for (const largeur of [375, 390, 430]) {
   test(`à ${largeur} px, la gare suivante tient avant le masque`, () => {
-    const finDeLaMention = ANCRE_FRISE_MOBILE + ecartFrise(largeur, 2) + LARGEUR_LIBELLE_MOBILE
+    const finDeLaMention = ANCRE_FRISE_MOBILE + ecartFrise(largeur, 2) + LARGEUR_LIBELLE
     const debutDuMasque = largeur - margeVoieDroite(largeur) - fonduFrise(largeur)
     expect(finDeLaMention).toBeLessThanOrEqual(debutDuMasque)
   })
 }
 
-test('sur un écran, le plafond ne change rien', () => {
+/*
+ * Ce test disait l'inverse jusqu'au 5 décembre 2026 : « sur un écran, le
+ * plafond ne change rien », et il comparait l'écart à l'étalement pur. Il
+ * était vrai tant que le coin haut droit était vide : `MARGE_FRISE` réserve
+ * 200 px depuis le bord, le masque s'ouvrait à 40, et l'étalement tombait
+ * largement en deçà.
+ *
+ * Les trois commandes sont revenues sur la ligne de la voie : le masque
+ * s'ouvre désormais `DEGAGEMENT_COMMANDES` plus tôt, et la réserve de
+ * `MARGE_FRISE` ne le sait pas. Vu sur la scène à 1440 px : « ailleurs »
+ * naissait à 1184 pour un fondu commençant à 1192, et passait sous le
+ * haut-parleur. C'est donc le plafond qui mord maintenant, sur grand écran
+ * aussi, et c'est lui qui tient le dernier libellé au clair.
+ */
+test('sur un grand écran, c’est le plafond qui décide, pas l’étalement', () => {
   const largeur = 1280
   expect(largeur).toBeGreaterThanOrEqual(SEUIL_MOBILE)
-  // La formule d'avant, telle quelle : rien du bureau ne bouge.
-  expect(ecartFrise(largeur, 4)).toBeCloseTo(((1280 - ANCRE_FRISE - 200) / 3) * 0.95, 5)
+  const etale = ((largeur - ANCRE_FRISE - 200) / 3) * 0.95
+  const plafond =
+    (largeur - margeVoieDroite(largeur) - fonduFrise(largeur) - ANCRE_FRISE - LARGEUR_LIBELLE) / 3
+  expect(plafond).toBeLessThan(etale)
+  expect(ecartFrise(largeur, 4)).toBeCloseTo(plafond, 5)
 })
 
 test('sur un téléphone, la mention de la gare suivante est la courte', async () => {

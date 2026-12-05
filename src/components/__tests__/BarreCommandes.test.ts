@@ -89,6 +89,39 @@ describe('le gabarit de la barre', () => {
    * il faut `min-width: 720px`, et non le `max-width: 720px` habituel du
    * dépôt, qui ferait dégager 160 px à la voie pour une barre encore en bas.
    */
+  /*
+   * « On peut encadrer la barre de contrôle ? Qu'elle ressemble à une vraie
+   * barre de contrôle » — le 5 décembre 2026. Un trait et un fond : la
+   * grammaire du site n'en a pas d'autre.
+   *
+   * Le trait est au **fort**, et c'est la scène qui l'a décidé. Au murmure
+   * (0,2) il était invisible ; au faible (0,42), le poids des marques qu'il
+   * contient, il se lisait sur le fond sombre et se noyait partout où le
+   * grain est dense — un cadre qui n'existe que sur trois côtés. La barre se
+   * tient sur la terre, là où le grain est le plus blanc : rien d'à demi
+   * éteint ne s'y lit.
+   */
+  test('la barre du téléphone est un objet : un trait, un fond', async () => {
+    const css = (await import('@/components/BarreCommandes.vue?raw')).default
+    const regles = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const barre = /\.barre \{([^}]*)\}/.exec(regles)?.[1] ?? ''
+    expect(barre).toMatch(/border:\s*1px solid/)
+    // Le fond du site, pas une couleur à lui : la barre masque le grain
+    // derrière elle comme le corps du train masque la montagne.
+    expect(barre).toMatch(/background:\s*var\(--fond\)/)
+    // Le trait tient au jeton, et non à un pourcentage qui dériverait de lui.
+    expect(barre).toMatch(/var\(--fort\)/)
+    // Aucun arrondi : le site n'a que des cercles et des angles droits.
+    expect(barre).not.toMatch(/border-radius/)
+  })
+
+  test('sur grand écran, le cadre disparaît : c’est une rangée, pas une barre', async () => {
+    const media = await surGrandEcran()
+    expect(media).toMatch(/border:\s*0/)
+    expect(media).toMatch(/background:\s*none/)
+    expect(media).toMatch(/padding:\s*0/)
+  })
+
   test('le seuil du CSS est celui du gabarit, au pixel près', async () => {
     const css = (await import('@/components/BarreCommandes.vue?raw')).default
     // Les commentaires ôtés : celui qui explique le choix nomme l'autre forme,

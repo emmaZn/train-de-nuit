@@ -31,7 +31,7 @@ import {
   MARGE_VOIE,
   MARGE_FRISE_MOBILE,
   ecartFrise,
-  LARGEUR_LIBELLE_MOBILE,
+  LARGEUR_LIBELLE,
   garesVisibles,
   DEGRADE_OPACITE,
   ECHELLE_MASSIF,
@@ -160,10 +160,28 @@ test('quatre gares sur un écran, deux sur un téléphone', () => {
   expect(garesVisibles(390)).toBe(2)
 })
 
-test('les quatre gares occupent la largeur, resserrées de cinq pour cent', () => {
-  const l = 1280
-  const e = ecartFrise(l, 4)
-  expect(ANCRE_FRISE + 3 * e).toBeCloseTo(ANCRE_FRISE + (l - MARGE_FRISE - ANCRE_FRISE) * 0.95, 6)
+/*
+ * Le resserrement d'Emmanuelle (24 novembre 2026, « tu peux resserrer très
+ * légèrement les gares, 5 % disons ») est un **maximum**, pas une mesure : la
+ * frise ne s'étale jamais plus que ça, et se resserre davantage là où la place
+ * manque.
+ *
+ * Depuis que les trois commandes sont revenues sur la ligne de la voie
+ * (5 décembre 2026), la place manque sur tout écran réel : le plafond mord en
+ * dessous de 2800 px de large. À 1280 l'étalement vaudrait 304 et le plafond
+ * donne 279 — huit pour cent de plus que les cinq qu'elle a demandés. C'est
+ * ce que coûte le retour des commandes en haut à droite, et ça se voit.
+ */
+test('la frise ne s’étale jamais plus que le resserrement de cinq pour cent', () => {
+  for (const l of [720, 1024, 1280, 1440, 1920, 2560, 3200]) {
+    const etale = ((l - MARGE_FRISE - ANCRE_FRISE) / 3) * 0.95
+    expect(ecartFrise(l, 4), `${l}px`).toBeLessThanOrEqual(etale + 1e-9)
+  }
+})
+
+test('au-delà de 2800 px, la place ne manque plus et les cinq pour cent gouvernent', () => {
+  const l = 3200
+  expect(ecartFrise(l, 4)).toBeCloseTo(((l - MARGE_FRISE - ANCRE_FRISE) / 3) * 0.95, 6)
 })
 
 /**
@@ -195,7 +213,7 @@ test('sur un petit téléphone, l’écart est ce qu’il faut pour chasser la t
  */
 test('à toute largeur de téléphone, la gare suivante tient avant le masque', () => {
   for (const l of [320, 360, 375, 390, 430, 600, 719]) {
-    const finDuLibelle = ANCRE_FRISE_MOBILE + ecartFrise(l, 2) + LARGEUR_LIBELLE_MOBILE
+    const finDuLibelle = ANCRE_FRISE_MOBILE + ecartFrise(l, 2) + LARGEUR_LIBELLE
     const debutDuMasque = l - margeVoieDroite(l) - fonduFrise(l)
     expect(finDuLibelle, `${l}px`).toBeLessThanOrEqual(debutDuMasque)
   }
@@ -222,6 +240,28 @@ test('le téléphone ne montre que la gare à quai et la suivante', () => {
   for (const l of [320, 360, 375, 390, 430, 600, 719]) {
     const troisieme = ANCRE_FRISE_MOBILE + 2 * ecartFrise(l, 2)
     expect(troisieme, `${l}px`).toBeGreaterThanOrEqual(l - margeVoieDroite(l))
+  }
+})
+
+/*
+ * Vu sur la scène le 5 décembre 2026, à 1440 px, après avoir remonté les
+ * commandes : **« ailleurs » passait dessous et le masque le mangeait**.
+ *
+ * `MARGE_FRISE` réserve à droite de quoi écrire le dernier libellé, mais elle
+ * le mesure **depuis le bord de l'écran**. Le masque, lui, s'ouvre à
+ * `margeVoieDroite` : tant que celle-ci valait 40, les deux revenaient au
+ * même. Avec les commandes de retour, le masque s'ouvre 160 px plus tôt et la
+ * réserve ne suit pas. Mesuré : la dernière gare naissait à 1184 pour un
+ * fondu qui commence à 1192.
+ *
+ * C'est la même règle que sur téléphone, et elle vaut partout : le dernier
+ * libellé doit tenir **avant que le masque ne commence à le manger**.
+ */
+test('à toute largeur, le dernier libellé tient avant le masque', () => {
+  for (const l of [720, 800, 1024, 1280, 1440, 1512, 1920, 2560]) {
+    const finDuLibelle = ANCRE_FRISE + 3 * ecartFrise(l, 4) + LARGEUR_LIBELLE
+    const debutDuMasque = l - margeVoieDroite(l) - fonduFrise(l)
+    expect(finDuLibelle, `${l}px`).toBeLessThanOrEqual(debutDuMasque)
   }
 })
 
@@ -624,11 +664,12 @@ test('les gares sont resserrées de cinq pour cent sur la largeur disponible', (
   // Emmanuelle, le 24 novembre 2026 : « tu peux resserrer très légèrement les
   // gares (5 % disons) ». La frise n'occupe donc plus exactement la largeur :
   // elle s'arrête un peu avant, et c'est voulu.
-  // Le téléphone n'est plus dans cette liste : son écart est plafonné par la
-  // place qui reste avant le masque, et ce plafond est plus serré que les
-  // 5 %. Il a son propre test — « l'écart est la place qui reste ». Le
-  // resserrement d'Emmanuelle reste la règle partout où il y a la place.
-  for (const [l, visibles] of [[1280, 4], [1512, 4], [1920, 4]] as const) {
+  //
+  // Ni le téléphone ni les écrans ordinaires ne sont dans cette liste : leur
+  // écart est plafonné par la place qui reste avant le masque, et ce plafond
+  // est plus serré que les 5 %. Chacun a son test. Le resserrement reste la
+  // règle partout où il y a la place — au-delà de 2800 px.
+  for (const [l, visibles] of [[3200, 4], [3840, 4]] as const) {
     const plein = (l - ANCRE_FRISE - MARGE_FRISE) / Math.max(1, visibles - 1)
     expect(ecartFrise(l, visibles), `${l}px`).toBeCloseTo(plein * 0.95, 5)
   }

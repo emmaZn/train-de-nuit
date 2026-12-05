@@ -53,6 +53,41 @@ defineEmits<{ basculerSon: []; changerMode: [mode: Mode] }>()
   display: flex;
   align-items: center;
   gap: 18px;
+
+  /*
+   * Le cadre — « qu'elle ressemble à une vraie barre de contrôle », le
+   * 5 décembre 2026. Deux choses seulement, et le site n'en a pas d'autres à
+   * offrir : un trait, et le fond.
+   *
+   * Le trait est au **fort** (0,95), et c'est la scène qui l'a décidé, pas le
+   * raisonnement. Il a d'abord été posé au murmure (0,2), en se disant qu'un
+   * cadre ne doit pas crier plus fort que son contenu : **invisible**. Puis au
+   * faible (0,42), le poids des marques qu'il contient : il se lisait sur le
+   * fond sombre, en haut contre la locomotive, et se noyait partout où le
+   * grain est dense — un cadre qui n'existe que sur trois côtés.
+   *
+   * La barre se tient sur la terre, là où le grain est le plus blanc. Rien
+   * d'à demi éteint ne s'y lit : seul un trait à pleine valeur tient contre
+   * lui. C'est, au fond, la règle du site — *blanc ou absent* — rappelée par
+   * l'endroit où la barre est posée.
+   *
+   * Il est tiré du jeton par `calc` et non écrit « 95 % », sans quoi les deux
+   * dériveraient en silence.
+   *
+   * Le fond est celui du site, et c'est ce qui en fait un objet plutôt qu'un
+   * trait posé sur le vide : la barre masque le grain derrière elle, comme le
+   * corps du train masque la montagne. Dans la bande sombre sous la voie, où
+   * le reflet s'éteint déjà, on ne voit donc que le trait.
+   *
+   * Aucun arrondi : le site n'a que des cercles (les points des gares) et des
+   * angles droits (la plaque, le cadran, le cadre du panneau).
+   *
+   * Les deux nombres à tourner si c'est trop ou pas assez : le `padding`
+   * ci-dessous, et le `calc` du trait.
+   */
+  padding: 6px 12px;
+  border: 1px solid color-mix(in srgb, var(--trait) calc(var(--fort) * 100%), transparent);
+  background: var(--fond);
 }
 
 /*
@@ -78,6 +113,12 @@ defineEmits<{ basculerSon: []; changerMode: [mode: Mode] }>()
     bottom: auto;
     left: auto;
     transform: none;
+    /* Et le cadre s'en va : en haut à côté de la frise, ce n'est plus une
+       barre mais une rangée de repères, comme les gares à sa gauche. Un cadre
+       y ferait un deuxième objet dans la bande qui n'en porte qu'un. */
+    padding: 0;
+    border: 0;
+    background: none;
   }
 }
 </style>

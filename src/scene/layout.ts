@@ -378,8 +378,14 @@ export function margeVoieDroite(largeur: number): number {
 const ECART_MINIMUM = 80
 
 /**
- * Ce que prend, sur téléphone, ce qui s'écrit sous le point de la gare
- * suivante — le plus large de son **libellé** et de sa **mention**.
+ * Ce que prend ce qui s'écrit sous le point d'une gare — le plus large de son
+ * **libellé** et de sa **mention**.
+ *
+ * Elle ne vaut pas que pour le téléphone, et c'est pourquoi elle a perdu ce
+ * suffixe le 5 décembre 2026 : le libellé est en mono 13 px **des deux côtés
+ * du seuil** — seule la gare à quai passe à 16, et ce n'est jamais la
+ * dernière. Le même nombre borne donc la dernière gare du grand écran et la
+ * suivante du téléphone.
  *
  * C'était la mention jusqu'au 25 novembre 2026 : « PROCHAIN » en mono 9 px,
  * interlettrage compris, fait 56 px, et 64 laissait une marge. Depuis que
@@ -392,7 +398,7 @@ const ECART_MINIMUM = 80
  * qu'il faut refaire — et il ne casse aucun test en silence, il déborde à
  * l'écran.
  */
-export const LARGEUR_LIBELLE_MOBILE = 76
+export const LARGEUR_LIBELLE = 76
 
 /**
  * Combien de gares la frise étale sur la largeur : quatre sur un écran, deux
@@ -423,36 +429,48 @@ export function ecartFrise(largeur: number, visibles: number): number {
   const marge = mobile ? MARGE_FRISE_MOBILE : MARGE_FRISE
   const intervalles = Math.max(1, visibles - 1)
   const etale = ((largeur - ancre - marge) / intervalles) * RESSERREMENT
-  if (!mobile) return Math.max(ECART_MINIMUM, etale)
 
   /*
-   * Sur téléphone, l'étalement ne suffit ni dans un sens ni dans l'autre : il
-   * est pris entre deux bornes, et aucune des deux n'est un réglage.
+   * **Le plafond, partout** : le masque de la frise efface tout ce qui passe
+   * `margeVoieDroite`, et commence à l'effacer `fonduFrise` plus tôt. La
+   * dernière gare doit tenir, libellé compris, avant que le masque ne
+   * commence à la manger.
    *
-   * **Le plafond** : le masque de la frise efface tout ce qui passe
-   * `margeVoieDroite`, et commence à l'effacer `fonduFrise` plus tôt. Relevé
-   * le 23 novembre 2026 sur trois téléphones — sur un écran de 390 il ne
-   * restait que 250 px lisibles, et « PROCHAIN ARRÊT » finissait à 305 : la
-   * gare suivante était amputée des deux tiers de sa mention. Elle doit tenir,
-   * libellé compris, avant que le masque ne commence à la manger.
+   * Relevé le 23 novembre 2026 sur trois téléphones : sur un écran de 390 il
+   * ne restait que 250 px lisibles, et « PROCHAIN ARRÊT » finissait à 305 —
+   * la gare suivante était amputée des deux tiers de sa mention. Et revu le
+   * 5 décembre sur un grand écran, quand les commandes sont remontées sur la
+   * ligne de la voie : « ailleurs » naissait à 1184 pour un fondu commençant
+   * à 1192, et passait sous le haut-parleur.
    *
-   * **Le plancher** : le CONCEPT §11 ne veut que deux gares sur téléphone — la
-   * gare à quai et la suivante. C'est l'écart qui décide combien il en tombe
-   * dans la bande : trop serré, une troisième entre par la droite. Elle doit
-   * donc naître au-delà du bord où le masque est déjà opaque, ce qui demande
-   * la moitié de la place entre l'ancre et ce bord.
-   *
-   * Ce plancher a remplacé, le 5 décembre 2026, les 102 px que la voie
-   * rétrécissait à droite pour le même résultat — « la frise ne doit plus être
-   * asymétrique ». C'était payer avec la mauvaise monnaie : on déformait le
-   * gabarit de la voie pour corriger l'écartement des gares.
-   *
-   * Si les deux se croisaient, le plafond gagne : une gare suivante illisible
-   * se voit, une troisième gare au bord se devine. Ils ne se croisent qu'en
-   * dessous de 244 px de large, où plus rien ne tient de toute façon.
+   * Il ne s'appliquait qu'au téléphone, parce que `MARGE_FRISE` mesurait sa
+   * réserve **depuis le bord de l'écran** et que le masque s'ouvrait au même
+   * endroit — les deux revenaient au même tant que rien ne se tenait dans le
+   * coin. Ce n'est plus vrai : le masque s'ouvre `DEGAGEMENT_COMMANDES` plus
+   * tôt, et la réserve ne le savait pas.
    */
   const plafond =
-    largeur - margeVoieDroite(largeur) - fonduFrise(largeur) - ancre - LARGEUR_LIBELLE_MOBILE
+    (largeur - margeVoieDroite(largeur) - fonduFrise(largeur) - ancre - LARGEUR_LIBELLE) /
+    intervalles
+
+  if (!mobile) return Math.max(ECART_MINIMUM, Math.min(etale, plafond))
+
+  /*
+   * **Le plancher, sur téléphone seulement** : le CONCEPT §11 ne veut que deux
+   * gares — la gare à quai et la suivante. C'est l'écart qui décide combien il
+   * en tombe dans la bande : trop serré, une troisième entre par la droite.
+   * Elle doit donc naître au-delà du bord où le masque est déjà opaque, ce qui
+   * demande la moitié de la place entre l'ancre et ce bord.
+   *
+   * Il a remplacé, le 5 décembre 2026, les 102 px que la voie rétrécissait à
+   * droite pour le même résultat — « la frise ne doit plus être asymétrique ».
+   * C'était payer avec la mauvaise monnaie : on déformait le gabarit de la
+   * voie pour corriger l'écartement des gares.
+   *
+   * Si le plancher et le plafond se croisaient, le plafond gagne : une gare
+   * suivante illisible se voit, une troisième gare au bord se devine. Ils ne
+   * se croisent qu'en dessous de 244 px de large, où plus rien ne tient.
+   */
   const plancher = (largeur - margeVoieDroite(largeur) - ancre) / 2
   return Math.max(ECART_MINIMUM, Math.min(plafond, Math.max(plancher, etale)))
 }
