@@ -65,6 +65,10 @@ describe('ce qui garde sa flèche', () => {
     <select id="liste"><option>un</option></select>
     <div id="libre" contenteditable><span id="dedans-du-libre">a</span></div>
     <button id="laisser"><span id="dedans-du-bouton">laisser</span></button>
+    <form id="formulaire">
+      <input id="phrase-du-formulaire" />
+      <button id="envoyer" type="submit"><span id="dedans-d-envoyer">laisser</span></button>
+    </form>
     <a id="gare" href="/ici">ici</a>
     <div id="ciel"></div>
   `
@@ -81,5 +85,26 @@ describe('ce qui garde sa flèche', () => {
       expect(surUneSaisie(el(id)), id).toBe(false)
     }
     expect(surUneSaisie(null)).toBe(false)
+  })
+
+  /*
+   * **Le formulaire entier garde sa flèche, bouton d'envoi compris.**
+   *
+   * C'est l'anti-but de la spec, et il nomme ce formulaire : « une flèche qui
+   * ferait partir le train pendant qu'on remplit un champ serait pire que pas
+   * de raccourci du tout ». Le raisonnement « un bouton au focus ne garde pas
+   * sa flèche » est juste pour la frise ; appliqué au bouton « laisser » de
+   * « là-haut », il faisait partir le train et **effaçait la phrase écrite** —
+   * `phrase` et `prenom` sont des refs locales au composant, elles meurent
+   * avec lui. Un visiteur qui tabule jusqu'au bouton, hésite, et appuie sur la
+   * flèche perdait ce qu'il venait d'écrire, sans avertissement.
+   *
+   * Le site n'a **qu'un** `<form>`, celui de « là-haut » : rien d'autre n'est
+   * protégé par ricochet, et aucun lien de la frise n'est dans un formulaire.
+   */
+  test('le formulaire entier garde sa flèche, bouton d’envoi compris', () => {
+    for (const id of ['formulaire', 'phrase-du-formulaire', 'envoyer', 'dedans-d-envoyer']) {
+      expect(surUneSaisie(el(id)), id).toBe(true)
+    }
   })
 })

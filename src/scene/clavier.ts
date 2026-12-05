@@ -43,17 +43,29 @@ export function estUnDepart(event: KeyboardEvent): boolean {
 }
 
 /**
- * Les endroits où la flèche appartient à ce qu'on écrit.
+ * Les endroits où la flèche appartient à ce qu'on est en train de remplir.
  *
  * La liste est **plus étroite** que celle du pouce
  * (`glissement.surUnElementInteractif`), et c'est délibéré. Le pouce s'écarte
  * aussi des boutons et des liens, parce que glisser le doigt dessus, c'est
  * les viser. Au clavier c'est faux : la flèche droite sur un lien de la frise
- * ne fait rien d'autre, elle doit donc pouvoir faire partir le train. Seule
- * la saisie de texte garde sa flèche — c'est le curseur qui se déplace
- * dedans, et le formulaire de « là-haut » a deux champs.
+ * ne fait rien d'autre, elle doit donc pouvoir faire partir le train.
+ *
+ * **Mais `form` est dans la liste, et il doit y rester.** La version d'avant
+ * s'arrêtait aux champs, et elle laissait passer un cas qui est exactement
+ * l'anti-but de la spec : à « là-haut », le visiteur écrit sa phrase, tabule
+ * jusqu'au bouton « laisser », hésite, appuie sur la flèche — le train
+ * partait et la phrase **disparaissait**. `phrase` et `prenom` sont des refs
+ * locales au composant (à la différence de `envoi` et `nonConfirmee`, qu'on a
+ * mis dans le magasin exprès parce qu'ils doivent survivre) : elles meurent
+ * avec lui, sans avertissement et sans retour en arrière.
+ *
+ * Le remède est étroit parce que le site n'a **qu'un** `<form>`, celui de
+ * « là-haut » : rien d'autre n'est protégé par ricochet, et aucun lien de la
+ * frise n'est dans un formulaire. Un formulaire qu'on remplit garde ses
+ * flèches entières, bouton d'envoi compris ; c'est tout.
  */
-const SAISIES = 'input, textarea, select, [contenteditable]'
+const SAISIES = 'input, textarea, select, [contenteditable], form'
 
 export function surUneSaisie(cible: EventTarget | null): boolean {
   return cible instanceof Element && cible.closest(SAISIES) !== null

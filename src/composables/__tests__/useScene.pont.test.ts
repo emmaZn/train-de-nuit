@@ -44,6 +44,18 @@ vi.mock('@/firebase', () => ({ db: {}, nouvelId: () => 'id' }))
 
 const trace = (id: string): Trace => ({ id, phrase: 'une phrase', creeLe: 1, x: 0.5, y: 0.5 })
 
+/**
+ * Tous les montages du fichier, pour les démonter entre les tests.
+ *
+ * Sans cela, chaque `monter()` laissait un pont vivant sur le `window`
+ * partagé, avec son routeur et sa pinia morts : à la fin du fichier, un seul
+ * appui réveillait une trentaine de ponts fantômes. C'était sans conséquence
+ * tant que ce fichier ne dispatchait presque rien — mais la flèche, elle,
+ * appelle `preventDefault()`, et un fantôme dont la route n'est pas celle du
+ * test consommait l'événement à sa place.
+ */
+const montes: Array<{ unmount: () => void }> = []
+
 function monter(charger: () => Promise<void> = async () => {}) {
   setActivePinia(createPinia())
   const traces = useTraces()
@@ -60,6 +72,7 @@ function monter(charger: () => Promise<void> = async () => {}) {
   // savoir si le CV est ouvert, et sans routeur `useRoute()` ne rend rien.
   const router = createAppRouter(createMemoryHistory())
   const wrapper = mount(Hote, { global: { plugins: [router] } })
+  montes.push(wrapper)
   return { traces, spy, wrapper, router, rideau: rideau! }
 }
 
@@ -74,10 +87,21 @@ function monterSansCanevas() {
     },
   })
   const router = createAppRouter(createMemoryHistory())
-  return mount(Hote, { global: { plugins: [router] } })
+  const wrapper = mount(Hote, { global: { plugins: [router] } })
+  montes.push(wrapper)
+  return wrapper
 }
 
 afterEach(() => {
+  // Chaque pont monté écoute `window` : laissé en vie, il répondrait aux
+  // événements des tests suivants. Démonté deux fois, c'est sans effet.
+  for (const w of montes.splice(0)) {
+    try {
+      w.unmount()
+    } catch {
+      /* déjà démonté par son test */
+    }
+  }
   // Un test de cette suite remplace `Storage.prototype.setItem` : sans cette
   // ligne, la doublure survivait aux suivants et leur rendait un stockage mort.
   vi.restoreAllMocks()
@@ -264,7 +288,7 @@ describe('la bascule de mode', () => {
       },
     })
     const router = createAppRouter(createMemoryHistory())
-    mount(Hote, { global: { plugins: [router] } })
+    montes.push(mount(Hote, { global: { plugins: [router] } }))
     return { reload, basculer: basculer! }
   }
 
@@ -369,20 +393,51 @@ describe('partir à la touche et au pouce', () => {
   })
 
   /*
-   * Le renversement du 24 novembre : deux glissements de suite faisaient deux
-   * gares, exprès. « Non on allonge pas le voyage. »
+   * Le renversement du 24 novembre, au pouce : deux glissements de suite
+   * faisaient deux gares, exprès. « Non on allonge pas le voyage. »
+   *
+   * **Ce test a été écrit faux une première fois** : il glissait depuis
+   * « ici », puis visait « plus-loin » — la gare où l'on venait d'arriver.
+   * `monter()` n'installe pas `brancherVoyage`, donc `gare` reste `'ici'` tout
+   * du long : sans la garde, le second geste aurait poussé vers `plus-loin`,
+   * c'est-à-dire là où la route était déjà. L'assertion était vraie dans les
+   * deux mondes.
+   *
+   * Ici on vise **« ailleurs »**, à trois étapes : sans la garde, le geste
+   * pousserait vers `plus-loin` et **tronquerait** le voyage — `partirVers`
+   * redirige un trajet en vol. Tronquer viole la règle aussi sûrement
+   * qu'allonger.
    */
-  test('le train en marche, un second glissement ne fait rien', async () => {
+  test('le train en marche, le pouce ne fait rien non plus', async () => {
     const { router } = monter()
     await flushPromises()
+    useVoyage().partirVers('ailleurs')
     glisserAGauche()
     await flushPromises()
-    expect(ou(router)).toBe('plus-loin')
-    // Le voyage est en cours : le magasin le sait, même si rien ne roule ici.
-    useVoyage().partirVers('plus-loin')
-    glisserAGauche()
+    expect(ou(router)).toBe('ici')
+  })
+
+  /*
+   * La flèche est **consommée** quand elle part, et seulement alors : une
+   * flèche qu'on laisse passer doit rester entière pour celui à qui elle
+   * appartenait. Sur la page du CV, c'est le conteneur qui défile.
+   */
+  test('la flèche est consommée quand elle part, et pas autrement', async () => {
+    const { router } = monter()
     await flushPromises()
-    expect(ou(router)).toBe('plus-loin')
+
+    const envoyer = () => {
+      const e = new KeyboardEvent('keydown', { key: 'ArrowRight', cancelable: true })
+      window.dispatchEvent(e)
+      return e
+    }
+
+    expect(envoyer().defaultPrevented, 'elle part : consommée').toBe(true)
+    await flushPromises()
+
+    await router.push('/ailleurs/cv')
+    await nextTick()
+    expect(envoyer().defaultPrevented, 'le CV défile : rendue').toBe(false)
   })
 
   /*
@@ -436,7 +491,7 @@ describe('partir à la touche et au pouce', () => {
       },
     })
     const router = createAppRouter(createMemoryHistory())
-    mount(Hote, { global: { plugins: [router] } })
+    montes.push(mount(Hote, { global: { plugins: [router] } }))
     await flushPromises()
     appuyerFleche()
     await flushPromises()

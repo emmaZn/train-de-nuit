@@ -11,6 +11,7 @@ import type { Mode } from '@/scene/palette'
 import { estUnGlissement, surUnElementInteractif } from '@/scene/glissement'
 import { estUnDepart, surUneSaisie } from '@/scene/clavier'
 import { gareSuivante } from '@/scene/types'
+import type { Gare } from '@/scene/types'
 import { useTraces } from '@/stores/traces'
 import { useVoyage } from '@/stores/voyage'
 
@@ -196,13 +197,13 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
       depart.x,
       window.innerWidth,
     )
-    if (glisse) partir()
+    if (glisse) partirVersLaCible()
   }
 
   /**
-   * **La règle, et il n'y en a qu'une** : la flèche et le pouce la traversent
-   * tous les deux. Sans ce point unique, les deux entrées dériveraient l'une
-   * de l'autre, et le site aurait deux grammaires.
+   * **La règle, et il n'y en a qu'une** : la flèche et le pouce la lisent tous
+   * les deux, ici et nulle part ailleurs. Elle rend la gare visée, ou `null`
+   * quand il ne faut pas partir.
    *
    * On part pour la gare **suivante**, comptée depuis celle qu'on a quittée,
    * et **jamais pendant que le train roule**.
@@ -214,33 +215,47 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
    * deux glissements et traverser deux gares. C'est cela qui est retiré :
    * aujourd'hui le second geste ne fait rien. Ne pas le « réparer ».
    *
-   * `partirVers` redirige un voyage en vol au lieu de le refuser : c'est donc
-   * à l'appelant de s'abstenir, pas au magasin.
+   * Et ce n'est pas qu'allonger qui est interdit : à trois étapes de là,
+   * repartir « d'une gare » **tronquerait** le voyage, puisque `partirVers`
+   * redirige un trajet en vol au lieu de le refuser. C'est donc à l'appelant
+   * de s'abstenir, jamais au magasin.
    *
-   * Et c'est le routeur qui mène, ici comme pour la frise : les trois chemins
-   * — le clic, le pouce, la touche — n'en font qu'un.
+   * **Une seule copie de la règle, et c'est le point.** Elle a d'abord été
+   * écrite deux fois — ici et dans `surTouche` —, et aucune des deux n'était
+   * alors tenable par un test : retirer l'une laissait l'autre répondre, la
+   * suite restait verte, et la garde du pouce s'est trouvée ainsi n'être
+   * tenue par rien du tout.
    */
-  function partir(): void {
-    if (route.name === 'cv') return
-    if (enRoute.value) return
-    void router.push(`/${gareSuivante(gare.value)}`)
+  function gareACibler(): Gare | null {
+    if (route.name === 'cv') return null
+    if (enRoute.value) return null
+    return gareSuivante(gare.value)
+  }
+
+  /** Le routeur mène, ici comme pour la frise : les trois chemins n'en font qu'un. */
+  function partirVersLaCible(): void {
+    const but = gareACibler()
+    if (but) void router.push(`/${but}`)
   }
 
   /**
    * La flèche droite.
    *
-   * `preventDefault` **seulement si l'on part** : une flèche qu'on laisse
-   * passer doit rester entière pour celui à qui elle appartenait.
+   * `preventDefault` **seulement si l'on part**, et c'est pour cela que la
+   * cible est demandée avant : une flèche qu'on laisse passer doit rester
+   * entière pour celui à qui elle appartenait. Sur la page du CV, c'est le
+   * conteneur qui défile.
    *
    * La garde de saisie est plus étroite que celle du pouce, et `clavier.ts`
-   * dit pourquoi : un lien au focus ne garde pas sa flèche.
+   * dit pourquoi : un lien au focus ne garde pas sa flèche, un formulaire si.
    */
   function surTouche(event: KeyboardEvent): void {
     if (!estUnDepart(event)) return
     if (surUneSaisie(event.target)) return
-    if (route.name === 'cv' || enRoute.value) return
+    const but = gareACibler()
+    if (!but) return
     event.preventDefault()
-    partir()
+    void router.push(`/${but}`)
   }
 
   /** Le doigt sort de l'écran, ou le système reprend la main : ce n'était rien. */
