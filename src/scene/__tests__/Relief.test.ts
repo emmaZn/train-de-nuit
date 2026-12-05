@@ -14,9 +14,11 @@ import { cadrageScene, fenetreVisible } from '@/scene/layout'
  * l'autre : ce fichier tient le téléphone **et** garde l'ordinateur tel quel.
  *
  * Le grain du massif se compte en texels du rendu. Sa taille à l'écran est
- * donc l'inverse de la densité à laquelle on rend : à 3 pixels d'écran par
- * pixel de CSS, le même grain devient deux fois plus fin qu'à 1,5. C'est ce
- * que `RESOLUTION_MAX` arrête.
+ * donc l'inverse de la densité à laquelle on rend.
+ *
+ * **Le plafond est passé de 2 à 3 le 5 décembre 2026** — « plus de définition
+ * à la montagne », sur les écrans denses. Ce fichier disait l'inverse la
+ * veille, et ce qu'il dit maintenant est le prix de ce choix.
  */
 
 describe('la densité à laquelle le massif se rend', () => {
@@ -27,10 +29,13 @@ describe('la densité à laquelle le massif se rend', () => {
     }
   })
 
-  test('au-delà de deux, la densité ne suit plus l’écran', () => {
-    const a = tailleDuRendu(4000, 0.5, 2, 8192)
-    for (const resolution of [2.625, 3, 3.5, 4]) {
-      expect(tailleDuRendu(4000, 0.5, resolution, 8192), `dpr ${resolution}`).toBe(a)
+  test('la densité suit l’écran jusqu’à trois, et s’arrête là', () => {
+    expect(tailleDuRendu(4000, 0.5, 2.625, 8192)).toBe(Math.round(2000 * 2.625))
+    expect(tailleDuRendu(4000, 0.5, 3, 8192)).toBe(6000)
+    // Au-delà, plus rien ne bouge : un dpr 4 rend comme un dpr 3.
+    const a3 = tailleDuRendu(4000, 0.5, 3, 8192)
+    for (const resolution of [3.5, 4, 5]) {
+      expect(tailleDuRendu(4000, 0.5, resolution, 8192), `dpr ${resolution}`).toBe(a3)
     }
   })
 
@@ -40,15 +45,20 @@ describe('la densité à laquelle le massif se rend', () => {
   })
 
   /**
-   * Le vrai cas, en nombres. Sur le téléphone d'Emmanuelle, la montagne était
-   * rendue à la densité de l'écran : son grain de 1,5 texel y valait 1,5
-   * divisé par cette densité, en pixels de CSS. Sur son Mac, qui est à 2, il
-   * en vaut 0,75 — et c'est cette montagne-là qu'elle trouve « ok ».
+   * ⚠️ **Ce test disait le contraire jusqu'au 5 décembre 2026**, et son
+   * ancien nom était « sur un téléphone, le grain fait la même taille que sur
+   * son Mac ». C'était le correctif du 25 novembre, posé après « la texture
+   * horrible de la montagne » — sur son téléphone seulement, « ok » sur
+   * l'ordinateur.
    *
-   * Le test dit donc la seule chose qui compte : quelle que soit la densité du
-   * téléphone, le grain y fait la même taille apparente que sur son Mac.
+   * Le plafond à 3 rend donc le grain **plus fin** sur un écran dense : 0,5
+   * pixel de CSS au lieu de 0,75. C'est la définition demandée, et c'est
+   * aussi l'image qu'elle avait rejetée. Ce qui a changé entre-temps : la
+   * rotation est bien plus lente (`DUREE_ETAPE` 9 contre 6), et la vitesse
+   * est le levier le plus fort sur le scintillement. À juger sur un vrai
+   * téléphone.
    */
-  test('sur un téléphone, le grain fait la même taille que sur son Mac', () => {
+  test('sur un écran dense, le grain est plus fin que sur son Mac', () => {
     const { frame } = cadrageScene(412, 915)
     const cadre = fenetreVisible(frame, 412, 915)
 
@@ -59,14 +69,13 @@ describe('la densité à laquelle le massif se rend', () => {
       return (GRAIN_ECRAN * cadre.width * frame.scale) / rendue
     }
 
-    // Ce que montre l'écran où elle a jugé : le grain divisé par sa densité.
-    const surSonMac = GRAIN_ECRAN / RESOLUTION_MAX
-    expect(grainVu(2)).toBeCloseTo(surSonMac, 6)
-    for (const dpr of [2.625, 3, 3.5, 4]) {
-      expect(grainVu(dpr), `dpr ${dpr}`).toBeCloseTo(surSonMac, 6)
+    // Son Mac est à 2, et il ne bouge pas d'un pixel.
+    expect(grainVu(2)).toBeCloseTo(GRAIN_ECRAN / 2, 6)
+    // Un écran dense descend jusqu'à un tiers, et s'arrête là.
+    for (const dpr of [3, 3.5, 4]) {
+      expect(grainVu(dpr), `dpr ${dpr}`).toBeCloseTo(GRAIN_ECRAN / 3, 6)
     }
-    // Et ce qu'on avait avant, pour mémoire : à 3, un tiers plus fin.
-    expect(GRAIN_ECRAN / 3).toBeLessThan(surSonMac)
+    expect(GRAIN_ECRAN / 3).toBeLessThan(GRAIN_ECRAN / 2)
   })
 
   test('même à cette densité, aucun GPU mobile n’est mis en difficulté', () => {
@@ -77,8 +86,8 @@ describe('la densité à laquelle le massif se rend', () => {
     expect(tailleDuRendu(cadre.width, frame.scale, 3, 4096)).toBeLessThan(2048)
   })
 
-  test('deux, parce que c’est la densité de l’écran où le grain a été jugé', () => {
-    expect(RESOLUTION_MAX).toBe(2)
+  test('trois, parce qu’elle a demandé plus de définition le 5 décembre', () => {
+    expect(RESOLUTION_MAX).toBe(3)
   })
 
   test('le massif reste une image, pas une page : rien ne l’agrandit en douce', () => {

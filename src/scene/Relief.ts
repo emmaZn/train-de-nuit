@@ -49,13 +49,20 @@ const TAILLE_MAX = 8192
  * et même à trois on reste très loin des 4096 d'un GPU mobile. C'est bien la
  * **densité seule** qui amincit le grain.
  *
- * Deux, donc : c'est la densité de l'écran sur lequel le grain a été jugé. Les
- * écrans à 1 et à 2 ne changent pas d'un pixel — condition pour que
- * l'ordinateur reste exactement ce qu'elle a validé —, et au-delà la texture
- * est agrandie d'un facteur modeste, au plus proche voisin : les points
- * gardent leur contraste au lieu de se fondre.
+ * **Rouvert le 5 décembre 2026** : « plus de définition à la montagne », sur
+ * les écrans denses. Le plafond passe donc à trois, et il faut dire ce que
+ * cela défait — sur un téléphone à dpr 3, le grain redevient 0,5 pixel de CSS
+ * au lieu de 0,75, c'est-à-dire **exactement l'image qu'elle appelait « la
+ * texture horrible de la montagne »**. Ce qui a changé entre-temps : la
+ * rotation est bien plus lente qu'alors (`DUREE_ETAPE` 9 contre 6), et la
+ * vitesse est le levier le plus fort sur le scintillement. À juger sur un
+ * vrai téléphone, pas ici.
+ *
+ * Les écrans à 1 et à 2 ne changent toujours pas d'un pixel : son ordinateur
+ * reste ce qu'elle a validé, et elle ne verra donc **rien** de ce changement
+ * sur son Mac.
  */
-export const RESOLUTION_MAX = 2
+export const RESOLUTION_MAX = 3
 
 /**
  * Largeur du rendu du massif, en pixels, pour ce cadre et cet écran.

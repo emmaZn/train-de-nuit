@@ -31,6 +31,10 @@ const cvOuvert = computed(() => route.name === 'cv')
 
 <template>
   <canvas ref="canvas" class="scene"></canvas>
+  <!-- Le fondu des bords : un vieux film. Il va vers `--fond`, donc il
+       s'inverse de lui-même au jour. Sous la frise (2), donc il ne touche
+       que la scène. -->
+  <div class="fondu" aria-hidden="true"></div>
   <!-- Sans boîte propre : ne change aucune mise en page, ne porte que `inert`. -->
   <div class="dessous" :inert="cvOuvert || undefined">
     <NavFrise />
@@ -72,5 +76,18 @@ const cvOuvert = computed(() => route.name === 'cv')
   display: block;
   width: 100%;
   height: 100%;
+}
+
+.fondu {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background: radial-gradient(
+    ellipse 78% 78% at 50% 50%,
+    transparent 40%,
+    color-mix(in srgb, var(--fond) 55%, transparent) 72%,
+    var(--fond) 100%
+  );
 }
 </style>
