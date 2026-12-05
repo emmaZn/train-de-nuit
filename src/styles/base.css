@@ -11,10 +11,15 @@
   --moyen: 0.6;
   --faible: 0.42;
 
-  /* Mise en page partagée par la frise et les trois commandes : la hauteur de
-     la voie et la marge des bords. Les commandes s'y alignent aux deux places
-     qu'elles prennent — la ligne de la voie sur grand écran, la marge du bas
-     sur téléphone —, donc une seule source pour les deux. */
+  /* Mise en page partagée par la frise, les textes des gares et les trois
+     commandes : la hauteur de la voie et la marge des bords. Sur grand écran
+     les commandes s'y alignent — la ligne de la voie, le bord droit —, donc
+     une seule source pour les deux.
+
+     Sur téléphone, non : la barre descend plus bas que cette marge (24 px,
+     voir `BarreCommandes.vue`). La marge d'écran est ce que le texte
+     respecte ; la pilule flotte au-dessus du dessin et se range près du
+     bord. */
   --haut-voie: 44px;
   --marge-ecran: 40px;
   --murmure: 0.2;

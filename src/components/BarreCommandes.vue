@@ -46,7 +46,18 @@ defineEmits<{ basculerSon: []; changerMode: [mode: Mode] }>()
 .barre {
   position: fixed;
   left: 50%;
-  bottom: var(--marge-ecran);
+  /*
+   * 24 px, et non `--marge-ecran` (40) : « on peut descendre un peu la barre
+   * sur téléphone ? », le 5 décembre 2026. Deux hauteurs ont été rendues sur
+   * la scène ; à 14 la pilule touchait presque le bord.
+   *
+   * La marge d'écran est ce que le **texte** respecte — « ici », le
+   * formulaire, le bord droit de la voie en haut. La pilule n'est pas du
+   * texte posé dans la page : elle flotte au-dessus du dessin, donc elle se
+   * range plus près du bord, comme une barre d'application. C'est la même
+   * raison qui lui donne un rayon là où le site n'a que des angles droits.
+   */
+  bottom: 24px;
   transform: translateX(-50%);
   /* Au-dessus de la scène, sous la plaque du panneau (15) et le CV (20). */
   z-index: 4;

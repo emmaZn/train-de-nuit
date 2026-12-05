@@ -59,11 +59,21 @@ describe('le gabarit de la barre', () => {
     return /@media \(min-width: 720px\) \{([\s\S]*?)\n\}/.exec(css)?.[1] ?? ''
   }
 
+  /*
+   * 24 px et non `--marge-ecran` (40) : « on peut descendre un peu la barre
+   * sur téléphone ? », le 5 décembre 2026, les deux hauteurs regardées sur la
+   * scène. La marge d'écran est ce que le **texte** respecte — « ici », le
+   * formulaire, le bord droit de la voie. La pilule n'est pas du texte posé
+   * dans la page : elle flotte au-dessus du dessin, donc elle se range plus
+   * près du bord, comme une barre d'application.
+   *
+   * 14 px a été rendu aussi : la pilule touchait presque le bord.
+   */
   test('centrée, au bas de l’écran, 18 px entre les marques', async () => {
     const css = (await import('@/components/BarreCommandes.vue?raw')).default
     expect(css).toMatch(/position:\s*fixed/)
     expect(css).toMatch(/left:\s*50%/)
-    expect(css).toMatch(/bottom:\s*var\(--marge-ecran\)/)
+    expect(css).toMatch(/bottom:\s*24px/)
     expect(css).toMatch(/gap:\s*18px/)
   })
 
@@ -180,8 +190,8 @@ describe('la barre a le bas de l’écran pour elle', () => {
   test('il n’y a plus de signature à décaler', async () => {
     const app = (await import('@/App.vue?raw')).default
     expect(app).not.toMatch(/Signature/)
-    // Et la barre est restée où elle était : au bas de l'écran, à sa marge.
+    // Et la barre est restée où elle était : au bas de l'écran.
     const css = (await import('@/components/BarreCommandes.vue?raw')).default
-    expect(css).toMatch(/bottom:\s*var\(--marge-ecran\)/)
+    expect(css).toMatch(/bottom:\s*24px/)
   })
 })
