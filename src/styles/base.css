@@ -34,12 +34,28 @@
    */
   --police-mono: 'JetBrains Mono', ui-monospace, monospace;
   --police-texte: var(--police-mono);
+
+  /*
+   * La couleur des bords de la scène (le fondu de vieux film, `App.vue`).
+   *
+   * **C'est la seule chose du site qui ne s'inverse pas**, et c'est forcé :
+   * le rôle du fondu est d'assombrir les bords, or assombrir est assombrir
+   * dans les deux modes. La nuit, `--fond` est presque noir et fait le
+   * travail tout seul. Le jour, `--fond` est le papier : s'y fondre
+   * éclaircirait les coins au lieu de les creuser, et l'effet se perdrait.
+   * Le jour prend donc le papier et le **fonce** — voir plus bas.
+   */
+  --fondu-bord: var(--fond);
 }
 
 /*
  * Le jour : le négatif de la nuit, sur papier. Les trois mêmes tokens changent
  * de valeur, rien d'autre — l'inversion est à 100 %, donc la teinte encre de la
  * nuit devient le trait et le texte du jour.
+ *
+ * **Une seule exception, et elle est voulue : `--fondu-bord`.** Le fondu des
+ * bords doit assombrir dans les deux modes ; l'inverser l'aurait éclairci le
+ * jour.
  *
  * `data-mode` est posé par le script de tête d'`index.html`, avant cette
  * feuille : la page n'est jamais de la mauvaise couleur, même un instant.
@@ -50,6 +66,23 @@
   --fond: #f2eee6;
   --texte: #151517;
   --trait: #151517;
+
+  /*
+   * **Un sépia posé en clair, et surtout pas le papier foncé.** La première
+   * version était `color-mix(in srgb, var(--fond) 62%, #000)` : foncer une
+   * couleur en sRGB la multiplie, donc sa teinte ne bouge pas — mais le
+   * papier `#f2eee6` est presque désaturé, et le multiplier ne pouvait donner
+   * qu'un **gris froid**. Emmanuelle l'a vu tout de suite, le 5 décembre
+   * 2026 : « je veux un petit peu plus jauni que gris ».
+   *
+   * `#a6945f` a exactement la luminosité qu'avait ce gris (~145) ; c'est la
+   * seule chose qui a changé, c'est la chaleur. Choisi sur image parmi trois
+   * degrés de jaune : un cran en dessous on doute que ce soit voulu, un cran
+   * au-dessus le train vire au brun et ça devient un filtre.
+   *
+   * Ne pas « réparer » ça en revenant à un `color-mix` avec du noir.
+   */
+  --fondu-bord: #a6945f;
 }
 
 * {

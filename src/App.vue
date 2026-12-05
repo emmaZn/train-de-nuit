@@ -31,9 +31,10 @@ const cvOuvert = computed(() => route.name === 'cv')
 
 <template>
   <canvas ref="canvas" class="scene"></canvas>
-  <!-- Le fondu des bords : un vieux film. Il va vers `--fond`, donc il
-       s'inverse de lui-même au jour. Sous la frise (2), donc il ne touche
-       que la scène. -->
+  <!-- Le fondu des bords : un vieux film. Sous la frise (2), donc il ne
+       touche que la scène. Sa couleur est `--fondu-bord` et non `--fond` :
+       le jour, se fondre vers le papier aurait éclairci les coins au lieu de
+       les creuser (voir `base.css`). -->
   <div class="fondu" aria-hidden="true"></div>
   <!-- Sans boîte propre : ne change aucune mise en page, ne porte que `inert`. -->
   <div class="dessous" :inert="cvOuvert || undefined">
@@ -86,8 +87,28 @@ const cvOuvert = computed(() => route.name === 'cv')
   background: radial-gradient(
     ellipse 78% 78% at 50% 50%,
     transparent 40%,
-    color-mix(in srgb, var(--fond) 55%, transparent) 72%,
-    var(--fond) 100%
+    color-mix(in srgb, var(--fondu-bord) 55%, transparent) 72%,
+    var(--fondu-bord) 100%
+  );
+}
+
+/*
+ * Le jour a son propre dégradé, **plus retenu que celui de la nuit** : le
+ * centre reste papier franc et le sépia n'est plus qu'un liseré. Les deux
+ * modes ont été jugés séparément sur image le 5 décembre 2026, et la nuit
+ * était arrêtée avant ; c'est pour ne pas la rouvrir que la règle est ici
+ * plutôt que dans des tokens de position.
+ *
+ * Sur du papier, le même dégradé qu'en nuit se voyait trop : le noir qui
+ * mange un fond noir se remarque à peine, un sépia qui mange du blanc se
+ * remarque beaucoup.
+ */
+:root[data-mode='jour'] .fondu {
+  background: radial-gradient(
+    ellipse 78% 78% at 50% 50%,
+    transparent 52%,
+    color-mix(in srgb, var(--fondu-bord) 34%, transparent) 78%,
+    color-mix(in srgb, var(--fondu-bord) 72%, transparent) 100%
   );
 }
 </style>
