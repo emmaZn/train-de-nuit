@@ -567,17 +567,26 @@ describe('versCadre', () => {
   })
 })
 
-test('la voie s’arrête avant les deux commandes du coin, pas avant une seule', () => {
-  // Depuis le 24 novembre 2026 le coin droit en porte deux : l'œil et le
-  // sélecteur de langue. Chacun fait 36 px, il y a 14 px entre eux, et la voie
-  // doit s'effacer 16 px avant la première — sinon elle passe sous l'œil, qui
-  // s'est décalé pour laisser la place au sélecteur.
-  const MARGE_ECRAN = 40 // `--marge-ecran`, dans `base.css`
-  const COMMANDES = 36 + 14 + 36
+/**
+ * La frise dégageait 102 px à droite — 36 de l'œil, 14 d'écart, 36 du FR/EN,
+ * 16 de garde — parce que les commandes étaient dans le coin haut droit.
+ * Elles n'y sont plus depuis le 4 décembre 2026 : elles se rassemblent au bas
+ * de l'écran. Le test qui tenait ce dégagement a donc disparu avec son motif,
+ * et ces deux-ci le remplacent.
+ */
+test('au-dessus du seuil, la voie s’arrête à la même marge des deux côtés', () => {
   for (const l of [1024, 1280, 1512, 1920, 2560]) {
-    const finVoie = l - margeVoieDroite(l)
-    const debutCommandes = l - MARGE_ECRAN - COMMANDES
-    expect(finVoie, `${l}px`).toBeLessThanOrEqual(debutCommandes - 16)
+    expect(margeVoieDroite(l), `${l}px`).toBe(margeVoie(l))
+  }
+})
+
+test('sous le seuil, la marge de droite garde de quoi effacer la troisième gare', () => {
+  // Ce n'est plus la place des commandes : c'est la place qu'il faut pour que
+  // la troisième gare naisse hors du champ. Mesuré sans ce dégagement : à
+  // 360 px, elle naîtrait à 312 pour un masque qui s'ouvre à 332 — visible, à
+  // moitié mangée par le fondu, contre le CONCEPT §11.
+  for (const l of [320, 360, 390, 430]) {
+    expect(margeVoieDroite(l), `${l}px`).toBeGreaterThan(margeVoie(l))
   }
 })
 

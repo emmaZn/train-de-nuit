@@ -317,13 +317,27 @@ export const ANCRE_FRISE_MOBILE = 44
  * 6 de rembourrage de chaque côté —, avec 14 px entre elles ; puis 16 px de
  * dégagement avant que la voie ne commence.
  *
- * La voie s'effaçait jusqu'ici à `MARGE_VOIE` du bord, c'est-à-dire exactement
- * là où l'œil commençait — ils se superposaient par construction. Et quand le
- * sélecteur est arrivé, l'œil s'est décalé vers la gauche sans que ce nombre
- * suive : la voie repassait dessous. Si une commande change de taille ou qu'il
- * s'en ajoute une, c'est ici qu'il faut recompter.
+ * Ce nombre a changé de raison le 5 décembre 2026, et c'est pour ça qu'il a
+ * changé de nom.
+ *
+ * Il tenait les commandes : la voie s'effaçait à `MARGE_VOIE` du bord,
+ * c'est-à-dire exactement là où l'œil commençait, et ils se superposaient par
+ * construction. Les commandes ont quitté le coin pour la barre du bas, donc
+ * au-dessus de `SEUIL_MOBILE` il n'y a plus rien à dégager : la frise reprend
+ * la pleine largeur, et la voie s'arrête à la même marge des deux côtés.
+ *
+ * En dessous, il faut le garder, et pas pour la même raison. L'écart des gares
+ * y est plafonné par *la place qui reste avant le masque* (`ecartFrise`), et
+ * le masque s'ouvre à `margeVoieDroite` : les deux bougent ensemble. Mesuré
+ * sans ce dégagement — à 360 px, la troisième gare naît à 312 pour un masque
+ * qui s'ouvre à 332 : elle entre dans le champ, à moitié mangée par le fondu,
+ * contre le CONCEPT §11 (« frise réduite : gare actuelle + prochaine »).
+ *
+ * Il tient donc maintenant la **troisième gare hors du champ**, sur les petits
+ * téléphones. Sa valeur n'a pas bougé parce qu'elle convient, pas parce
+ * qu'elle voudrait encore dire 36 + 14 + 36 + 16.
  */
-export const DEGAGEMENT_COMMANDES = 36 + 14 + 36 + 16
+export const DEGAGEMENT_TROISIEME_GARE = 102
 
 export const MARGE_FRISE = 200
 export const MARGE_FRISE_MOBILE = 175
@@ -354,9 +368,14 @@ export function margeVoie(largeur: number): number {
   return Math.max(0, Math.min(MARGE_VOIE, ancre - 16))
 }
 
-/** Idem à droite, où l'œil se tient : la voie doit s'arrêter avant lui. */
+/**
+ * Idem à droite. Au-dessus du seuil, c'est la même marge qu'à gauche — la
+ * frise va jusqu'au bord, le coin est vide. En dessous, elle garde de quoi
+ * effacer la troisième gare. Voir `DEGAGEMENT_TROISIEME_GARE`.
+ */
 export function margeVoieDroite(largeur: number): number {
-  return margeVoie(largeur) + DEGAGEMENT_COMMANDES
+  const degagement = largeur < SEUIL_MOBILE ? DEGAGEMENT_TROISIEME_GARE : 0
+  return margeVoie(largeur) + degagement
 }
 
 /** Écartement minimal : en dessous, deux gares se chevaucheraient. */
