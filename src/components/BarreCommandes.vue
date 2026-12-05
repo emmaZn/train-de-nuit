@@ -13,8 +13,11 @@
  * points y grisent — où la signature était déjà posée.
  *
  * Le gabarit a été mesuré sur la scène le 5 décembre : 36 px de boîte,
- * 18 px entre les marques, 20 px de dessin dedans, et le bloc — signature
- * comprise — centré dans la bande sombre sous la voie à 2,5 px près.
+ * 18 px entre les marques, 20 px de dessin dedans. Il visait alors à centrer
+ * le bloc — signature comprise — dans la bande sombre sous la voie, à 2,5 px
+ * près. La signature est partie le soir même et la barre est descendue à
+ * 24 px du bord : ce centrage ne vaut plus, seules les trois mesures de la
+ * rangée tiennent encore.
  *
  * La barre reste le **dernier bloc du DOM** : on tabule toujours frise → gare
  * → liste des étoiles → commandes, comme vérifié le 23 novembre 2026.
@@ -94,10 +97,17 @@ defineEmits<{ basculerSon: []; changerMode: [mode: Mode] }>()
    * n'a l'écriture courte que depuis la 18, et cette barre est d'abord celle
    * du téléphone. Le dépôt préfixe déjà ainsi (`VoletTexte`).
    *
-   * Les trois nombres à tourner si c'est trop ou pas assez : le `padding`, le
-   * `28%` du trait, le `82%` du fond.
+   * Le `padding` est serré — 4 px en haut, 14 px sur les côtés : « on peut
+   * réduire un peu le padding de la barre », le 5 décembre 2026. 6/16 a été
+   * rendu aussi, et ne se distinguait pas du 8/20 de départ. La pilule fait
+   * donc 44 px de haut : les 36 de la boîte, et le reste.
+   *
+   * Les trois nombres à tourner si c'est trop ou pas assez : ce `padding`, le
+   * `28%` du trait, le `82%` du fond. Aucun n'est tenu par un test — ce sont
+   * des réglages d'œil, pas des mesures qui tiennent quelque chose en place
+   * (au contraire du `gap` et du `bottom`, qui le sont).
    */
-  padding: 8px 20px;
+  padding: 4px 14px;
   border-radius: 999px;
   border: 1px solid color-mix(in srgb, var(--trait) 28%, transparent);
   background: color-mix(in srgb, var(--fond) 82%, transparent);
