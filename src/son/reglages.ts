@@ -2,7 +2,7 @@
  * Les nombres du son, tels qu'elle les a trouvés.
  *
  * Ce ne sont pas des valeurs par défaut : ce sont celles qu'elle a réglées à
- * l'oreille sur la scène qui tourne, entre le 25 novembre et le 4 décembre
+ * l'oreille sur la scène qui tourne, entre le 25 novembre et le 5 décembre
  * 2026, avec le panneau de curseurs qui existe encore en développement
  * (`src/son/panneau.ts`), un par nombre ci-dessous. La spec le dit en toutes lettres :
  * **ils font foi** (§6). Un test les tient, parce qu'un nombre sans gardien
@@ -52,14 +52,22 @@ export type Reglages = {
 }
 
 const VALEURS: Reglages = {
+  /*
+   * Le maître ne bouge pas, et c'est voulu. Le 5 décembre 2026 : « musique
+   * 5 % moins fort, le reste 5 % plus fort ». Il est posé juste avant le
+   * limiteur, donc il porte la musique aussi : le monter monterait les deux.
+   * Les 5 % sont descendus dans les voix, une par une.
+   */
   maitre: 0.44,
   bande: 6300,
   espace: 0.45,
-  plancher: 0.005,
-  grave: 0.53,
-  sifflement: 0.11,
-  vent: 0.25,
-  joints: 0.46,
+
+  /* Les cinq voix du monde, à ×1,05 depuis le 5 décembre 2026. */
+  plancher: 0.00525,
+  grave: 0.5565,
+  sifflement: 0.1155,
+  vent: 0.2625,
+  joints: 0.483,
 
   /*
    * 0,25 et 0,275 font que le second coup d'une paire tombe après le début de
@@ -71,9 +79,22 @@ const VALEURS: Reglages = {
   ecart: 0.275,
 
   declic: 2,
-  voix: 0.5,
+
+  /*
+   * `voix` est un **sous-maître** : `monde.ts` écrit `voix * declic` et
+   * `voix * ailes`. Les 5 % du 5 décembre passent donc par lui, et par lui
+   * seul — `declic` et `ailes` restent où ils étaient, sans quoi ces deux-là
+   * en prendraient dix.
+   */
+  voix: 0.525,
   ailes: 0.5,
-  musVol: 0.39,
+
+  /*
+   * La musique seule descend : ×0,95 sur le 0,3 qu'elle venait de poser à
+   * l'oreille. Avec les +5 % du monde, cela creuse les dix points d'écart
+   * qu'elle a demandés entre le piano et le train.
+   */
+  musVol: 0.285,
   lointain: 1400,
 
   /* La corde du fil télégraphique est à 70 Hz. Elle ne s'entend pas : son
