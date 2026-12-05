@@ -199,8 +199,10 @@ test('la gare à quai reste offerte, même si c’est la page courante', async (
 
 /**
  * Relevé le 23 novembre 2026 sur trois téléphones : la frise **amputait la
- * gare suivante**. Son masque réserve `margeVoieDroite` à droite — la place
- * de l'œil et du FR/EN — soit 130 px ; sur un écran de 390 il ne restait que
+ * gare suivante**. Son masque réserve `margeVoieDroite` à droite — alors la
+ * place de l'œil et du FR/EN, aujourd'hui celle qu'il faut pour que la
+ * troisième gare naisse hors du champ — soit 130 px ; sur un écran de 390 il
+ * ne restait que
  * 250 px visibles, et « PROCHAIN ARRÊT » finissait à 305. Les deux tiers de
  * la mention étaient invisibles, à 375, 390 et 430.
  *

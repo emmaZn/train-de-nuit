@@ -308,37 +308,6 @@ export const SEUIL_MOBILE = 720
 export const ANCRE_FRISE = 120
 export const ANCRE_FRISE_MOBILE = 44
 
-/** Ce qu'on garde à droite, pour que la dernière mention ait sa place. */
-/**
- * Ce que les commandes occupent au bord droit.
- *
- * Il y en a **deux** depuis le 24 novembre 2026 : l'œil, et le sélecteur de
- * langue qui a pris le coin. Chacune fait 36 px — 24 px d'icône ou de texte, et
- * 6 de rembourrage de chaque côté —, avec 14 px entre elles ; puis 16 px de
- * dégagement avant que la voie ne commence.
- *
- * Ce nombre a changé de raison le 5 décembre 2026, et c'est pour ça qu'il a
- * changé de nom.
- *
- * Il tenait les commandes : la voie s'effaçait à `MARGE_VOIE` du bord,
- * c'est-à-dire exactement là où l'œil commençait, et ils se superposaient par
- * construction. Les commandes ont quitté le coin pour la barre du bas, donc
- * au-dessus de `SEUIL_MOBILE` il n'y a plus rien à dégager : la frise reprend
- * la pleine largeur, et la voie s'arrête à la même marge des deux côtés.
- *
- * En dessous, il faut le garder, et pas pour la même raison. L'écart des gares
- * y est plafonné par *la place qui reste avant le masque* (`ecartFrise`), et
- * le masque s'ouvre à `margeVoieDroite` : les deux bougent ensemble. Mesuré
- * sans ce dégagement — à 360 px, la troisième gare naît à 312 pour un masque
- * qui s'ouvre à 332 : elle entre dans le champ, à moitié mangée par le fondu,
- * contre le CONCEPT §11 (« frise réduite : gare actuelle + prochaine »).
- *
- * Il tient donc maintenant la **troisième gare hors du champ**, sur les petits
- * téléphones. Sa valeur n'a pas bougé parce qu'elle convient, pas parce
- * qu'elle voudrait encore dire 36 + 14 + 36 + 16.
- */
-export const DEGAGEMENT_TROISIEME_GARE = 102
-
 export const MARGE_FRISE = 200
 export const MARGE_FRISE_MOBILE = 175
 
@@ -369,13 +338,22 @@ export function margeVoie(largeur: number): number {
 }
 
 /**
- * Idem à droite. Au-dessus du seuil, c'est la même marge qu'à gauche — la
- * frise va jusqu'au bord, le coin est vide. En dessous, elle garde de quoi
- * effacer la troisième gare. Voir `DEGAGEMENT_TROISIEME_GARE`.
+ * Idem à droite, et c'est **exactement la même** depuis le 5 décembre 2026.
+ *
+ * Elle a dégagé 102 px de plus à droite pendant deux semaines, d'abord pour
+ * les commandes du coin haut droit, puis — une journée — pour tenir la
+ * troisième gare hors du champ sur un petit téléphone. Emmanuelle a tranché :
+ * « la frise ne doit plus être asymétrique ». Rétrécir la voie d'un côté pour
+ * cacher une gare était de toute façon payer avec la mauvaise monnaie : c'est
+ * l'écart des gares qui décide combien il en tombe dans la bande, et c'est
+ * donc lui qui doit s'en charger. Voir le plancher de `ecartFrise`.
+ *
+ * La fonction reste, parce que les deux côtés de la voie ne sont pas le même
+ * endroit et que c'est au gabarit de dire s'ils se ressemblent ou non — pas à
+ * chaque appelant de s'en souvenir.
  */
 export function margeVoieDroite(largeur: number): number {
-  const degagement = largeur < SEUIL_MOBILE ? DEGAGEMENT_TROISIEME_GARE : 0
-  return margeVoie(largeur) + degagement
+  return margeVoie(largeur)
 }
 
 /** Écartement minimal : en dessous, deux gares se chevaucheraient. */
@@ -430,18 +408,35 @@ export function ecartFrise(largeur: number, visibles: number): number {
   if (!mobile) return Math.max(ECART_MINIMUM, etale)
 
   /*
-   * Sur téléphone, l'étalement ne suffit pas : le masque de la frise efface
-   * tout ce qui passe `margeVoieDroite` — la place de l'œil et du FR/EN — et
-   * commence à l'effacer `fonduFrise` plus tôt. Sur un écran de 390, il ne
-   * restait que 250 px lisibles, et « PROCHAIN ARRÊT » finissait à 305 : la
-   * gare suivante était amputée des deux tiers de sa mention.
+   * Sur téléphone, l'étalement ne suffit ni dans un sens ni dans l'autre : il
+   * est pris entre deux bornes, et aucune des deux n'est un réglage.
    *
-   * D'où ce plafond, qui n'est pas un réglage mais la place qu'il reste.
-   * Il ne mord que là où il le faut : au-delà de 420 px environ, l'étalement
-   * est déjà sous le plafond et rien ne change.
+   * **Le plafond** : le masque de la frise efface tout ce qui passe
+   * `margeVoieDroite`, et commence à l'effacer `fonduFrise` plus tôt. Relevé
+   * le 23 novembre 2026 sur trois téléphones — sur un écran de 390 il ne
+   * restait que 250 px lisibles, et « PROCHAIN ARRÊT » finissait à 305 : la
+   * gare suivante était amputée des deux tiers de sa mention. Elle doit tenir,
+   * libellé compris, avant que le masque ne commence à la manger.
+   *
+   * **Le plancher** : le CONCEPT §11 ne veut que deux gares sur téléphone — la
+   * gare à quai et la suivante. C'est l'écart qui décide combien il en tombe
+   * dans la bande : trop serré, une troisième entre par la droite. Elle doit
+   * donc naître au-delà du bord où le masque est déjà opaque, ce qui demande
+   * la moitié de la place entre l'ancre et ce bord.
+   *
+   * Ce plancher a remplacé, le 5 décembre 2026, les 102 px que la voie
+   * rétrécissait à droite pour le même résultat — « la frise ne doit plus être
+   * asymétrique ». C'était payer avec la mauvaise monnaie : on déformait le
+   * gabarit de la voie pour corriger l'écartement des gares.
+   *
+   * Si les deux se croisaient, le plafond gagne : une gare suivante illisible
+   * se voit, une troisième gare au bord se devine. Ils ne se croisent qu'en
+   * dessous de 244 px de large, où plus rien ne tient de toute façon.
    */
-  const place = largeur - margeVoieDroite(largeur) - fonduFrise(largeur) - ancre - LARGEUR_LIBELLE_MOBILE
-  return Math.max(ECART_MINIMUM, Math.min(etale, place))
+  const plafond =
+    largeur - margeVoieDroite(largeur) - fonduFrise(largeur) - ancre - LARGEUR_LIBELLE_MOBILE
+  const plancher = (largeur - margeVoieDroite(largeur) - ancre) / 2
+  return Math.max(ECART_MINIMUM, Math.min(plafond, Math.max(plancher, etale)))
 }
 
 

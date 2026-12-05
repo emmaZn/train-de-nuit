@@ -166,21 +166,38 @@ test('les quatre gares occupent la largeur, resserrées de cinq pour cent', () =
 })
 
 /**
- * Le téléphone suivait le même étalement que le bureau — la largeur
- * disponible, resserrée de 5 %. Relevé sur trois téléphones le 23 novembre
- * 2026, il amputait la gare suivante : « PROCHAIN ARRÊT » finissait à 305 sur
- * un écran de 390 qui n'en montrait que 250.
+ * Sur téléphone, l'étendue des gares est prise entre deux bornes, et aucune
+ * des deux n'est un réglage.
  *
- * L'écart y est donc plafonné par la place qui reste avant le masque, et à
- * 390 px ce plafond **mord** : il est plus serré que l'étalement.
+ * **Le plancher** — depuis le 5 décembre 2026, quand la voie a cessé d'être
+ * asymétrique : c'est l'écart, et non la largeur de la voie, qui tient la
+ * troisième gare hors du champ. Sur un petit téléphone il **mord** : il est
+ * plus large que l'étalement.
  */
-test('sur un téléphone, l’écart est la place qui reste, pas l’étalement', () => {
-  const l = 390
-  const etale = (l - MARGE_FRISE_MOBILE - ANCRE_FRISE_MOBILE) * 0.95
-  const place =
-    l - margeVoieDroite(l) - fonduFrise(l) - ANCRE_FRISE_MOBILE - LARGEUR_LIBELLE_MOBILE
-  expect(place).toBeLessThan(etale)
-  expect(ecartFrise(l, 2)).toBeCloseTo(place, 6)
+test('sur un petit téléphone, l’écart est ce qu’il faut pour chasser la troisième gare', () => {
+  for (const l of [320, 360]) {
+    const etale = (l - MARGE_FRISE_MOBILE - ANCRE_FRISE_MOBILE) * 0.95
+    const plancher = (l - margeVoieDroite(l) - ANCRE_FRISE_MOBILE) / 2
+    expect(etale, `${l}px`).toBeLessThan(plancher)
+    expect(ecartFrise(l, 2), `${l}px`).toBeCloseTo(plancher, 6)
+  }
+})
+
+/**
+ * **Le plafond** — relevé sur trois téléphones le 23 novembre 2026 : la frise
+ * amputait la gare suivante, « PROCHAIN ARRÊT » finissant à 305 sur un écran
+ * de 390 qui n'en montrait que 250. Il ne mord plus aux largeurs d'aujourd'hui
+ * — la voie ayant cessé de rétrécir à droite, il reste 102 px de plus — mais
+ * il reste la borne qui compte, et c'est elle qui gagne si les deux se
+ * croisent : une gare suivante illisible se voit, une troisième au bord se
+ * devine.
+ */
+test('à toute largeur de téléphone, la gare suivante tient avant le masque', () => {
+  for (const l of [320, 360, 375, 390, 430, 600, 719]) {
+    const finDuLibelle = ANCRE_FRISE_MOBILE + ecartFrise(l, 2) + LARGEUR_LIBELLE_MOBILE
+    const debutDuMasque = l - margeVoieDroite(l) - fonduFrise(l)
+    expect(finDuLibelle, `${l}px`).toBeLessThanOrEqual(debutDuMasque)
+  }
 })
 
 test('la première gare naît là où le masque est déjà opaque', () => {
@@ -201,7 +218,7 @@ test('le téléphone ne montre que la gare à quai et la suivante', () => {
   // décide combien de gares tombent dans la bande visible. Trop resserrer en
   // fait entrer une troisième, coupée par le fondu de droite. La troisième doit
   // donc naître au-delà du bord où le masque redevient transparent.
-  for (const l of [320, 360, 390, 430]) {
+  for (const l of [320, 360, 375, 390, 430, 600, 719]) {
     const troisieme = ANCRE_FRISE_MOBILE + 2 * ecartFrise(l, 2)
     expect(troisieme, `${l}px`).toBeGreaterThanOrEqual(l - margeVoieDroite(l))
   }
@@ -571,22 +588,17 @@ describe('versCadre', () => {
  * La frise dégageait 102 px à droite — 36 de l'œil, 14 d'écart, 36 du FR/EN,
  * 16 de garde — parce que les commandes étaient dans le coin haut droit.
  * Elles n'y sont plus depuis le 4 décembre 2026 : elles se rassemblent au bas
- * de l'écran. Le test qui tenait ce dégagement a donc disparu avec son motif,
- * et ces deux-ci le remplacent.
+ * de l'écran.
+ *
+ * Le dégagement leur a survécu un jour, pour une autre raison : tenir la
+ * troisième gare hors du champ sur un petit téléphone. Emmanuelle, le
+ * 5 décembre 2026 : « la frise ne doit plus être asymétrique ». Il disparaît
+ * donc pour de bon, et c'est **l'écart des gares** qui tient désormais la
+ * troisième dehors — en s'écartant assez, et non en rétrécissant la voie.
  */
-test('au-dessus du seuil, la voie s’arrête à la même marge des deux côtés', () => {
-  for (const l of [1024, 1280, 1512, 1920, 2560]) {
+test('la voie s’arrête à la même marge des deux côtés, à toutes les largeurs', () => {
+  for (const l of [320, 360, 390, 430, 600, 719, 1024, 1280, 1512, 1920, 2560]) {
     expect(margeVoieDroite(l), `${l}px`).toBe(margeVoie(l))
-  }
-})
-
-test('sous le seuil, la marge de droite garde de quoi effacer la troisième gare', () => {
-  // Ce n'est plus la place des commandes : c'est la place qu'il faut pour que
-  // la troisième gare naisse hors du champ. Mesuré sans ce dégagement : à
-  // 360 px, elle naîtrait à 312 pour un masque qui s'ouvre à 332 — visible, à
-  // moitié mangée par le fondu, contre le CONCEPT §11.
-  for (const l of [320, 360, 390, 430]) {
-    expect(margeVoieDroite(l), `${l}px`).toBeGreaterThan(margeVoie(l))
   }
 })
 
