@@ -46,6 +46,16 @@ export class Musique {
   private minuterie: ReturnType<typeof setTimeout> | null = null
   private prochain = 0
   private vivantes: AudioBufferSourceNode[] = []
+  /**
+   * Arrêtée pour de bon. Sans ce drapeau, un `charger()` qui revenait **après**
+   * `arreter()` reposait la veille que celui-ci venait de couper : une
+   * minuterie qui se reprogramme chaque seconde, pour toute la visite. En
+   * production elle mourait par accident — Chrome lève sur un contexte fermé —
+   * et un garde vaut mieux qu'une exception non documentée.
+   */
+  private arrete = false
+  /** De quoi couper le téléchargement du morceau : 3,8 Mo refusés, 3,8 Mo en moins. */
+  private abandon: AbortController | null = null
 
   constructor(chaine: Chaine, reglages: Reglages) {
     this.ctx = chaine.ctx
@@ -87,12 +97,21 @@ export class Musique {
    * supplément, pas la condition du reste.
    */
   async charger(url = URL_MORCEAU): Promise<boolean> {
+    this.abandon = new AbortController()
     try {
-      const reponse = await fetch(url)
+      const reponse = await fetch(url, { signal: this.abandon.signal })
       if (!reponse.ok) return false
       const tampon = await this.ctx.decodeAudioData(await reponse.arrayBuffer())
+      // Coupé pendant qu'il descendait : on garde le tampon — il resservira
+      // si elle rouvre le son — mais on ne lance rien.
+      if (this.arrete) return false
       this.gainMesure = gainDuFichier(tampon.getChannelData(0))
       this.tampon = tampon
+      // Le niveau de quai, tout de suite. Le gain n'était écrit que par
+      // `suivre`, c'est-à-dire par une image de la scène : sans WebGL il n'y
+      // a pas de ticker, pas d'image, pas d'événement — et la visiteuse
+      // téléchargeait 3,8 Mo de piano pour n'entendre que le vent.
+      this.suivre(0)
       this.veiller()
       return true
     } catch {
@@ -121,8 +140,11 @@ export class Musique {
     }
   }
 
-  /** Coupe la veille et tout ce qui joue. */
+  /** Coupe la veille, le téléchargement, et tout ce qui joue. */
   arreter(): void {
+    this.arrete = true
+    this.abandon?.abort()
+    this.abandon = null
     if (this.minuterie !== null) {
       clearTimeout(this.minuterie)
       this.minuterie = null
@@ -148,7 +170,7 @@ export class Musique {
    */
   private veiller(): void {
     const tampon = this.tampon
-    if (!tampon) return
+    if (!tampon || this.arrete) return
 
     const { departs, suivant } = prochainsDeparts(
       this.ctx.currentTime,
@@ -174,7 +196,14 @@ export class Musique {
       quand,
       FONDU,
     )
-    enveloppe.gain.setValueAtTime(plein, quand + FONDU)
+    // Une milliseconde après la fin de la courbe, et non pile dessus : la
+    // spec Web Audio interdit d'insérer un événement dans l'intervalle d'un
+    // `setValueCurveAtTime`, et rien ne dit que la borne finale en est exclue.
+    // Chrome l'accepte — le spike l'a joué des heures —, mais une exception
+    // chez Safari partirait dans le `catch` de `charger`, qui l'avalerait : la
+    // musique ne jouerait aucun passage, silencieusement. L'assurance est
+    // gratuite, le pari ne l'est pas.
+    enveloppe.gain.setValueAtTime(plein, quand + FONDU + 0.001)
     enveloppe.gain.setValueCurveAtTime(
       COURBE_DESCENTE.map((x) => x * plein),
       quand + pas - FONDU,

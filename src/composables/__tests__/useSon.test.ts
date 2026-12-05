@@ -60,6 +60,7 @@ describe('useSon', () => {
 
   beforeEach(() => {
     vi.clearAllMocks()
+    ouvrirLeSon.mockImplementation(() => Promise.resolve(moteur))
     localStorage.clear()
   })
 
@@ -121,6 +122,78 @@ describe('useSon', () => {
     monter()
     await Promise.all([sousLaMain.basculer(), sousLaMain.basculer()])
     expect(ouvrirLeSon).toHaveBeenCalledTimes(1)
+  })
+
+  /*
+   * Le test ci-dessus ne dit pas tout, et la revue du 5 décembre 2026 l'a
+   * montré : la seconde bascule part en **fermeture**, puisque `ouvert` a
+   * déjà changé. Deux *ouvertures* concurrentes, c'est trois clics — ouvre,
+   * coupe, rouvre — pendant que le lot du moteur descend. C'est la vraie
+   * classe du Review Focus 4, et elle n'était pas couverte.
+   *
+   * Ce qu'elle coûte quand elle passe : deux chaînes complètes qui sonnent
+   * l'une sur l'autre, et le bouton ne ferme que la seconde — un son qu'on ne
+   * peut plus arrêter, exactement l'anti-but de la spec §4.
+   */
+  test('ouvrir, couper, rouvrir pendant le chargement : un seul moteur, et il se ferme', async () => {
+    let debloquer = () => {}
+    const enAttente = new Promise<void>((r) => {
+      debloquer = r
+    })
+    ouvrirLeSon.mockImplementation(() => enAttente.then(() => moteur))
+
+    monter()
+    const un = sousLaMain.basculer()
+    const deux = sousLaMain.basculer()
+    const trois = sousLaMain.basculer()
+    debloquer()
+    await Promise.all([un, deux, trois])
+    await nextTick()
+
+    // Un seul moteur demandé — celui qui était déjà en vol est **gardé**,
+    // puisqu'au bout des trois clics elle veut du son. Deux appels ici
+    // voudraient dire deux chaînes qui sonnent l'une sur l'autre.
+    expect(ouvrirLeSon).toHaveBeenCalledTimes(1)
+    expect(sousLaMain.ouvert.value).toBe(true)
+    expect(moteur.fermer).not.toHaveBeenCalled()
+    // Et il parle : un moteur adopté mais pas branché serait un bouton qui ment.
+    moteur.suivre.mockClear()
+    scene.emettre('roulement', 0.4)
+    expect(moteur.suivre).toHaveBeenCalledWith(0.4)
+  })
+
+  test('démonté pendant le chargement, le moteur ne reste pas ouvert', async () => {
+    let debloquer = () => {}
+    const enAttente = new Promise<void>((r) => {
+      debloquer = r
+    })
+    ouvrirLeSon.mockImplementation(() => enAttente.then(() => moteur))
+
+    const vue = monter()
+    const bascule = sousLaMain.basculer()
+    vue.unmount()
+    debloquer()
+    await bascule
+    await vi.waitFor(() => expect(moteur.fermer).toHaveBeenCalled())
+  })
+
+  /*
+   * Review Focus 2, un cran plus loin que ce que la tâche 7 testait : ce n'est
+   * pas la fabrique du contexte qui lève, c'est la construction de la chaîne
+   * derrière elle. La promesse de `ouvrirLeSon` — « rend `null` si le
+   * navigateur n'en veut pas » — doit tenir pour les deux.
+   */
+  test('un moteur qui lève ne condamne pas le bouton pour le reste de la visite', async () => {
+    ouvrirLeSon.mockRejectedValueOnce(new Error('la chaîne lève'))
+    monter()
+    await sousLaMain.basculer()
+    // Le bouton ne ment pas : rien ne sonne, il est éteint.
+    expect(sousLaMain.ouvert.value).toBe(false)
+    // Et surtout : un second geste doit encore pouvoir essayer.
+    ouvrirLeSon.mockResolvedValueOnce(moteur)
+    await sousLaMain.basculer()
+    expect(ouvrirLeSon).toHaveBeenCalledTimes(2)
+    expect(sousLaMain.ouvert.value).toBe(true)
   })
 
   test('la vitesse de la scène arrive au moteur', async () => {

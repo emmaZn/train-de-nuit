@@ -90,6 +90,34 @@ describe('régler l’horloge en cours de route', () => {
     expect(coups[1] - coups[0]).toBeCloseTo(0.4, 6)
   })
 
+  /*
+   * Trouvé par la revue du 5 décembre 2026, et c'est le défaut que la
+   * correction de ce jour-là avait fabriqué : un `<input type=range>` émet
+   * `oninput` à chaque pixel de glissement. Si chaque appel recalait le
+   * compteur sur la distance parcourue, l'écart n'atteignait jamais le pas et
+   * **les joints se taisaient exactement pendant qu'elle les écoutait**.
+   */
+  test('tirer le curseur ne fait pas taire les joints pendant qu’on l’écoute', () => {
+    const h = new HorlogeDistance(regle)
+    let coups = 0
+    // Dix secondes à pleine vitesse, le curseur tiré à chaque image — un
+    // glissement réel en émet au moins autant.
+    for (let i = 0; i < 100; i++) {
+      h.regler(0.25, 0.275)
+      coups += h.avancer(1, 0.1).length
+    }
+    // Sans curseur : un joint tous les 0,25, soit 40 coups sur 10 de distance.
+    expect(coups).toBeGreaterThan(60)
+  })
+
+  test('régler l’écart seul ne retarde pas le joint suivant', () => {
+    const h = new HorlogeDistance(regle)
+    h.avancer(1, 0.1)
+    h.avancer(1, 0.1) // 0,2 : le joint est pour la prochaine image
+    h.regler(0.25, 0.4) // le pas ne bouge pas, l'écart oui
+    expect(h.avancer(1, 0.1)).toHaveLength(2)
+  })
+
   test('le plancher du pas tient aussi quand on le règle', () => {
     const h = new HorlogeDistance(regle)
     h.regler(0.0001, 0.275)

@@ -6,7 +6,7 @@ import { CELLULE_CADRE, TROUS, bruit } from '@/scene/grain'
  * Le cadre d'une plaque, cuit au grain.
  *
  * **Il ne dessine que le trait.** Le fond opaque est du CSS, pris sur
- * `--fond` : sinon il faudrait redessiner le canevas à chaque fois que l'œil
+ * `--fond` : sinon il faudrait redessiner le canevas à chaque fois que l'astre
  * change la couleur de la nuit, et le fond retarderait d'une image sur le
  * reste de la scène.
  *
@@ -111,7 +111,7 @@ defineExpose({ cuire })
 <style scoped>
 /*
  * Le fond est ici, en CSS, et non dans le canevas : il suit `--fond`, donc
- * l'œil, sans qu'on redessine quoi que ce soit. C'est lui qui éteint le massif
+ * l'astre, sans qu'on redessine quoi que ce soit. C'est lui qui éteint le massif
  * derrière la plaque — le même procédé que le corps du train et que le
  * cartouche du panneau des départs, et c'est ce qui rend toute tache de nuit
  * inutile ici.

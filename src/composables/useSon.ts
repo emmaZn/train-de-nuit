@@ -2,7 +2,6 @@ import { onBeforeUnmount, ref, watch } from 'vue'
 import type { Ref } from 'vue'
 import type { Scene } from '@/scene/Scene'
 import { ecrireSonDemande, lireSonDemande } from '@/son/memoire'
-import { REGLAGES } from '@/son/reglages'
 import type { Moteur } from '@/son'
 
 /**
@@ -33,8 +32,19 @@ export function useSon(scene: Ref<Scene | null>) {
   const ouvert = ref(lireSonDemande())
 
   let moteur: Moteur | null = null
-  /** Le verrou : tant qu'une ouverture est en vol, personne n'en lance d'autre. */
+  /**
+   * Le verrou : tant qu'une ouverture est en vol, personne n'en lance d'autre.
+   *
+   * Il est pris **avant le premier `await`**, et c'est tout l'intérêt. Posé
+   * après l'`import()`, il ne verrouillait rien : trois clics pendant que le
+   * lot descend — ouvre, coupe, rouvre — traversaient tous la garde, deux
+   * chaînes complètes naissaient, et le bouton ne fermait que la seconde. Le
+   * premier monde sonnait jusqu'au rechargement de la page, sans aucun moyen
+   * de l'arrêter : exactement l'anti-but de la spec §4.
+   */
   let enVol: Promise<Moteur | null> | null = null
+  /** Le composant est parti : ce qui revient après ne doit pas s'installer. */
+  let demonte = false
   let detacher: Array<() => void> = []
   let desarmer: (() => void) | null = null
   /** Le démontage du panneau de développement, quand il y en a un. */
@@ -42,10 +52,19 @@ export function useSon(scene: Ref<Scene | null>) {
 
   async function ouvrir(): Promise<void> {
     if (moteur || enVol) return
-    const { ouvrirLeSon } = await import('@/son')
-    enVol = ouvrirLeSon()
-    const obtenu = await enVol
-    enVol = null
+    let obtenu: Moteur | null = null
+    try {
+      enVol = import('@/son').then(({ ouvrirLeSon }) => ouvrirLeSon())
+      obtenu = await enVol
+    } catch {
+      // Le lot n'arrive pas, ou la chaîne lève en se montant. Le son est un
+      // supplément : la page ne tombe pas avec lui, et surtout le bouton
+      // n'est pas condamné pour le reste de la visite — sans ce `finally`,
+      // `enVol` restait pris et plus aucun geste n'ouvrait quoi que ce soit.
+      obtenu = null
+    } finally {
+      enVol = null
+    }
 
     if (!obtenu) {
       // Le navigateur n'en veut pas. Le bouton ne doit pas mentir.
@@ -53,8 +72,9 @@ export function useSon(scene: Ref<Scene | null>) {
       ecrireSonDemande(false)
       return
     }
-    // Coupé pendant le chargement : on referme au lieu de laisser sonner.
-    if (!ouvert.value) {
+    // Coupé pendant le chargement, ou le composant parti : on referme au lieu
+    // de laisser sonner un moteur que plus personne ne peut atteindre.
+    if (!ouvert.value || demonte) {
       void obtenu.fermer()
       return
     }
@@ -75,12 +95,18 @@ export function useSon(scene: Ref<Scene | null>) {
   function ouvrirLePanneau(obtenu: Moteur): void {
     if (!import.meta.env.DEV) return
     if (!new URLSearchParams(location.search).has('son')) return
-    void import('@/son/panneau').then(({ monterLePanneau }) => {
-      // Le son peut avoir été coupé pendant que le lot se chargeait : un
-      // panneau posé après coup montrerait des curseurs qui ne règlent rien.
-      if (moteur !== obtenu) return
-      demonterLePanneau = monterLePanneau(obtenu, REGLAGES)
-    })
+    // `REGLAGES` arrive ici et pas en tête de fichier : importé statiquement,
+    // il partait dans le **lot d'entrée** — vingt nombres et leurs raisons
+    // dans la première image, pour un panneau qui n'existe pas en ligne.
+    // Mesuré sur le lot avant/après (`grep cableVol dist/assets/index-*.js`).
+    void Promise.all([import('@/son/panneau'), import('@/son/reglages')]).then(
+      ([{ monterLePanneau }, { REGLAGES }]) => {
+        // Le son peut avoir été coupé pendant que le lot se chargeait : un
+        // panneau posé après coup montrerait des curseurs qui ne règlent rien.
+        if (moteur !== obtenu) return
+        demonterLePanneau = monterLePanneau(obtenu, REGLAGES)
+      },
+    )
   }
 
   function fermer(): void {
@@ -153,7 +179,10 @@ export function useSon(scene: Ref<Scene | null>) {
 
   if (ouvert.value) armerLeGeste()
 
-  onBeforeUnmount(fermer)
+  onBeforeUnmount(() => {
+    demonte = true
+    fermer()
+  })
 
   return { ouvert, basculer }
 }

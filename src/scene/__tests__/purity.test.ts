@@ -1,7 +1,15 @@
 import { readFileSync, readdirSync } from 'node:fs'
 import { join } from 'node:path'
 
-const RACINE = 'src/scene'
+/**
+ * Deux dossiers, même règle, et c'est la même raison.
+ *
+ * « La scène ne connaît pas Vue » est au CONCEPT §8. `src/son/` est né le
+ * 5 décembre 2026 avec le même invariant écrit en tête de `src/son/index.ts`
+ * — et sans gardien : la revue de branche l'a relevé. Un invariant que rien
+ * ne tient est une intention, pas une contrainte.
+ */
+const RACINES = ['src/scene', 'src/son']
 
 /**
  * Tous les modules qu'un fichier nomme, quelle que soit la forme de l'import :
@@ -36,28 +44,38 @@ function estFirebase(spec: string): boolean {
   return /(^|\/)firebase(\/|$)/.test(spec) || /^@firebase\//.test(spec)
 }
 
-function fichiersDeLaScene(): string[] {
-  const fichiers = readdirSync(RACINE, { recursive: true, encoding: 'utf8' }).filter(
-    (f) => f.endsWith('.ts') && !f.includes('__tests__'),
-  )
-  expect(fichiers.length).toBeGreaterThan(0)
-  return fichiers
+/** Les chemins complets des deux dossiers, tests exclus. */
+function fichiersGardes(): string[] {
+  const tous: string[] = []
+  for (const racine of RACINES) {
+    const dedans = readdirSync(racine, { recursive: true, encoding: 'utf8' }).filter(
+      (f) => f.endsWith('.ts') && !f.includes('__tests__'),
+    )
+    expect(dedans.length, racine).toBeGreaterThan(0)
+    for (const f of dedans) tous.push(join(racine, f))
+  }
+  return tous
 }
 
-/** Contrainte globale : « la scène ne connaît pas Vue » (CONCEPT.md §8). */
-test('aucun fichier de src/scene n’importe vue, pinia ou vue-router', () => {
-  for (const fichier of fichiersDeLaScene()) {
-    const source = readFileSync(join(RACINE, fichier), 'utf8')
+/**
+ * Contrainte globale : « la scène ne connaît pas Vue » (CONCEPT.md §8), et le
+ * son non plus (§6 bis). Le son est branché sur la scène par un seul pont,
+ * `src/composables/useSon.ts`, et c'est ce qui permet de le tester sans Vue —
+ * et de ne pas le faire payer à la première image.
+ */
+test('ni src/scene ni src/son n’importent vue, pinia ou vue-router', () => {
+  for (const fichier of fichiersGardes()) {
+    const source = readFileSync(fichier, 'utf8')
     for (const spec of specificateurs(source)) {
       expect(estVue(spec), `${fichier} importe ${spec}`).toBe(false)
     }
   }
 })
 
-/** Les données viennent du store : la scène ne connaît pas le réseau. */
-test('src/scene n’importe pas firebase', () => {
-  for (const fichier of fichiersDeLaScene()) {
-    const source = readFileSync(join(RACINE, fichier), 'utf8')
+/** Les données viennent du store : ni la scène ni le son ne connaissent le réseau. */
+test('ni src/scene ni src/son n’importent firebase', () => {
+  for (const fichier of fichiersGardes()) {
+    const source = readFileSync(fichier, 'utf8')
     for (const spec of specificateurs(source)) {
       expect(estFirebase(spec), `${fichier} importe ${spec}`).toBe(false)
     }

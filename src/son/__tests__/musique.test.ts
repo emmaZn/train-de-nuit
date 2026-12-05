@@ -55,7 +55,9 @@ describe('la musique', () => {
     ctx.tamponDecode = morceau()
     await musique.charger()
     expect(fetch).toHaveBeenCalledTimes(1)
-    expect(fetch).toHaveBeenCalledWith(URL_MORCEAU)
+    // Avec de quoi l'interrompre : couper le son pendant qu'il descend doit
+    // arrêter les 3,8 Mo, pas seulement les ignorer à l'arrivée.
+    expect(fetch).toHaveBeenCalledWith(URL_MORCEAU, { signal: expect.any(AbortSignal) })
   })
 
   test('elle respire avec le train : 0,35 à quai, 1 en roulant', async () => {
@@ -143,5 +145,84 @@ describe('la musique', () => {
     ctx.avancer(30)
     vi.advanceTimersByTime(5000)
     expect(sources()).toHaveLength(avant)
+  })
+})
+
+/*
+ * Trois trous trouvés par la revue du 5 décembre 2026, et qui ne coûtaient
+ * rien tant que tout allait bien — c'est ce qui les rendait invisibles.
+ */
+describe('la musique quand les choses se croisent', () => {
+  let ctx: FauxContexte
+  let musique: Musique
+  let dernierSignal: AbortSignal | null
+
+  beforeEach(() => {
+    vi.useFakeTimers()
+    ctx = creerFauxContexte()
+    musique = new Musique(new Chaine(ctx as unknown as BaseAudioContext, REGLAGES), REGLAGES)
+    // Sans ça le faux décodeur refuse, `charger` rend `false`, et les trois
+    // tests ci-dessous passeraient sans rien prouver.
+    const buf = ctx.createBuffer(1, Math.floor(ctx.sampleRate * 120), ctx.sampleRate)
+    buf.getChannelData(0).fill(0.07)
+    ctx.tamponDecode = buf
+    dernierSignal = null
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((_url: string, init?: { signal?: AbortSignal }) => {
+        dernierSignal = init?.signal ?? null
+        return Promise.resolve({
+          ok: true,
+          arrayBuffer: () => Promise.resolve(new ArrayBuffer(8)),
+        })
+      }),
+    )
+  })
+
+  afterEach(() => {
+    musique.arreter()
+    vi.useRealTimers()
+    vi.unstubAllGlobals()
+  })
+
+  /*
+   * Review Focus 1, la moitié que le test de `monde.test.ts` ne pouvait pas
+   * voir : sans WebGL, la scène n'a pas de ticker, elle n'émet jamais sa
+   * vitesse, et `suivre` n'est **jamais** appelé. Le gain naissait à zéro et
+   * n'était écrit que là : la visiteuse téléchargeait 3,8 Mo de piano pour
+   * n'entendre que le vent. Pour toujours.
+   */
+  test('sans une seule image, la musique s’entend quand même — à son niveau de quai', async () => {
+    expect(await musique.charger('/piano.mp3')).toBe(true)
+    expect(musique.gain).toBeCloseTo(REGLAGES.musVol * 0.35, 5)
+  })
+
+  /*
+   * Couper le son pendant que le morceau descend : `charger` revenait après
+   * `arreter` et reposait la veille que `arreter` venait de couper — une
+   * minuterie qui se reprogramme chaque seconde, pour toujours. En production
+   * elle mourait par accident, parce que Chrome lève sur un contexte fermé :
+   * un garde vaut mieux qu'une exception non documentée.
+   */
+  test('arrêtée pendant le chargement, elle ne repart pas toute seule', async () => {
+    const enVol = musique.charger('/piano.mp3')
+    musique.arreter()
+    await enVol
+    // Rien ne doit avoir démarré : `veiller` lance le premier passage tout de
+    // suite, donc compter après coup laisserait passer le défaut.
+    expect(ctx.demarrages).toHaveLength(0)
+    vi.advanceTimersByTime(5000)
+    expect(ctx.demarrages).toHaveLength(0)
+  })
+
+  /*
+   * Et le téléchargement lui-même s'arrête : 3,8 Mo qui continuent de
+   * descendre après qu'on a refusé le son, c'est du vrai coût sur un forfait.
+   */
+  test('arrêter coupe le téléchargement en cours', async () => {
+    const enVol = musique.charger('/piano.mp3')
+    musique.arreter()
+    await enVol
+    expect(dernierSignal?.aborted).toBe(true)
   })
 })

@@ -71,9 +71,25 @@ export async function ouvrirLeSon(
     // Pas grave : il reprendra au prochain geste, ou pas du tout.
   }
 
-  const chaine = new Chaine(ctx, REGLAGES)
-  const monde = new Monde(chaine, REGLAGES)
-  const musique = new Musique(chaine, REGLAGES)
+  let chaine: Chaine
+  let monde: Monde
+  let musique: Musique
+  try {
+    chaine = new Chaine(ctx, REGLAGES)
+    monde = new Monde(chaine, REGLAGES)
+    musique = new Musique(chaine, REGLAGES)
+  } catch {
+    // Un navigateur peut donner un contexte et refuser un nœud — une
+    // convolution, un compresseur. La promesse tenue plus haut vaut aussi
+    // ici : on rend `null`, et on referme le contexte au lieu d'en laisser un
+    // de plus derrière soi (les navigateurs en plafonnent six par page).
+    try {
+      await ctx.close()
+    } catch {
+      // Rien à faire de plus : on rendait déjà `null`.
+    }
+    return null
+  }
   void musique.charger()
 
   let dernierInstant = ctx.currentTime

@@ -44,6 +44,24 @@ describe('le moteur', () => {
     ).resolves.toBeNull()
   })
 
+  /*
+   * Review Focus 2, un cran plus loin — trouvé par la revue du 5 décembre
+   * 2026. Ce n'est pas toujours la fabrique qui lève : un navigateur qui
+   * donne un contexte mais refuse un nœud (une convolution, un compresseur)
+   * fait lever la **construction de la chaîne**, hors de toute protection.
+   * La doc de `ouvrirLeSon` promet `null` ; elle doit le tenir pour les deux.
+   */
+  test('une chaîne qui lève rend null aussi, et ferme le contexte derrière elle', async () => {
+    const casse = creerFauxContexte()
+    casse.createConvolver = () => {
+      throw new Error('nœud refusé')
+    }
+    await expect(ouvrirLeSon(() => casse as unknown as AudioContext)).resolves.toBeNull()
+    // Et le contexte ne reste pas ouvert : les navigateurs en plafonnent six
+    // par page, et une visiteuse qui réessaie en brûlerait un à chaque clic.
+    expect(casse.state).toBe('closed')
+  })
+
   test('le dt vient de l’horloge du son, pas de celle du mur', async () => {
     const moteur = await ouvrir()
     // Trente secondes d'onglet en arrière-plan, puis la première image au retour.

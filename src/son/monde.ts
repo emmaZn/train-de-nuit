@@ -230,7 +230,8 @@ export class Monde {
     if (cle === 'plancher') this.gPlancher.gain.setTargetAtTime(valeur, t, 0.1)
     else if (cle === 'vent') this.gVent.gain.setTargetAtTime(valeur, t, 0.2)
     // L'horloge garde sa propre copie des deux : sans ce renvoi, les curseurs
-    // du pas et de l'écart ne changeraient rien à ce qu'on entend.
+    // du pas et de l'écart ne changeraient rien à ce qu'on entend. Elle sait
+    // elle-même ne rien bousculer quand le pas n'a pas bougé.
     else if (cle === 'pas' || cle === 'ecart') this.horloge.regler(this.reg.pas, this.reg.ecart)
   }
 

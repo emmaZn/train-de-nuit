@@ -518,7 +518,8 @@ watch(() => rideau.value?.baisse ?? false, async (baisse, avant) => {
 /* La plaque. Tout ce qui est écrit ici est en pixels de **cadre** : le
    `transform: scale()` les met à l'échelle de la fenêtre, texte compris.
 
-   `z-index: 15` : devant la frise de navigation (2), l'œil (3), les bulles
+   `z-index: 15` : devant la frise de navigation (2), la signature (3), la
+   barre des commandes (4), les bulles
    d'étoiles (5) et la liste (10) — c'est toute la raison pour laquelle la
    plaque a quitté le canvas, qui ne pouvait pas passer devant eux. Et sous le
    CV (20), qui reste au-dessus de tout.
@@ -631,7 +632,7 @@ watch(() => rideau.value?.baisse ?? false, async (baisse, avant) => {
    texte celle du fond. C'est le tour que fait déjà le cadran de l'horloge, dont
    les aiguilles sont creusées dans le blanc — « blanc ou absent » appliqué à
    l'envers, pas levé. Les deux couleurs viennent des variables, jamais d'un
-   littéral : l'œil fait tourner trois couleurs de nuit.
+   littéral : l'astre bascule entre le jour et la nuit, et tout suit.
 
    C'est lui, et non plus un filet tracé au canvas, qui sépare l'en-tête des
    départs. Sa hauteur est le **réglage de luminosité du panneau** : il est la

@@ -43,15 +43,26 @@ export class HorlogeDistance {
   /**
    * Deux curseurs du panneau de développement ont bougé.
    *
-   * Le nouveau pas compte **à partir d'ici** : `dernierJoint` se recale sur la
-   * distance déjà parcourue. Sans ça, passer de 0,25 à 0,05 ferait ressortir
-   * d'un coup tous les joints que l'ancien pas n'avait pas encore franchis —
-   * une salve, exactement ce que `DT_MAX` existe pour empêcher ailleurs.
+   * L'écart ne touche pas la cadence : il se pose, et c'est tout. Le pas, lui,
+   * demande de regarder ce qui attend derrière. Passer de 0,25 à 0,05 ferait
+   * ressortir d'un coup tous les joints que l'ancien pas n'avait pas encore
+   * franchis — une salve, exactement ce que `DT_MAX` empêche ailleurs.
+   *
+   * Mais **jeter** ce surplus était pire, et c'est ce que faisait la première
+   * version : un `<input type=range>` émet à chaque pixel de glissement, et
+   * chaque appel remettait le compteur à zéro. L'écart n'atteignait jamais le
+   * pas : les joints se taisaient tant qu'elle tenait le curseur, c'est-à-dire
+   * exactement pendant qu'elle les écoutait. On **borne** donc le surplus au
+   * nouveau pas au lieu de le jeter : au plus un joint de retard, jamais de
+   * salve, et rien ne change quand le pas ne change pas.
    */
   regler(pas: number, ecart: number): void {
-    this.pas = Math.max(PAS_MINIMUM, pas)
     this.ecart = ecart
-    this.dernierJoint = this.parcourue
+    const nouveau = Math.max(PAS_MINIMUM, pas)
+    if (nouveau === this.pas) return
+    this.pas = nouveau
+    const enAttente = this.parcourue - this.dernierJoint
+    if (enAttente > nouveau) this.dernierJoint = this.parcourue - nouveau
   }
 
   /** La distance parcourue depuis le début, dans l'unité de la vitesse. */
