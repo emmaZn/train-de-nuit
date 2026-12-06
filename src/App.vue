@@ -12,7 +12,7 @@ import { FRAME_KEY, RIDEAU_KEY, SCENE_KEY, useScene } from '@/composables/useSce
 import { useSon } from '@/composables/useSon'
 
 const canvas = ref<HTMLCanvasElement | null>(null)
-const { scene, mode, frame, rideau, basculerMode } = useScene(canvas)
+const { scene, mode, frame, rideau, generation, basculerMode } = useScene(canvas)
 
 // La scène descend aux gares, qui lui demandent une dissolution.
 provide(SCENE_KEY, scene)
@@ -30,7 +30,11 @@ const cvOuvert = computed(() => route.name === 'cv')
 </script>
 
 <template>
-  <canvas ref="canvas" class="scene"></canvas>
+  <!-- La clé, et non la décoration : une bascule de mode rebâtit la scène, et
+       Pixi rend son contexte WebGL en partant. Un contexte rendu ne se reprend
+       pas, donc il faut un élément neuf — c'est `generation` qui le demande, et
+       Vue qui le pose. -->
+  <canvas :key="generation" ref="canvas" class="scene"></canvas>
   <!-- Le fondu des bords : un vieux film. Sous la frise (2), donc il ne
        touche que la scène. Sa couleur est `--fondu-bord` et non `--fond` :
        le jour, se fondre vers le papier aurait éclairci les coins au lieu de

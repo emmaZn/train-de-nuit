@@ -1,4 +1,5 @@
 import { mount } from '@vue/test-utils'
+import { nextTick } from 'vue'
 import { createPinia } from 'pinia'
 import { createMemoryHistory } from 'vue-router'
 import App from '@/App.vue'
@@ -8,8 +9,16 @@ import { createAppRouter } from '@/router'
 // vérifie, c'est que la couche HTML se monte autour d'elle.
 // `SCENE_KEY` vient du vrai module : App.vue la fournit aux gares, et deux
 // symboles différents feraient une injection qui ne trouve rien.
+/**
+ * Le canevas est **clé** sur `generation` : une bascule de mode rebâtit la
+ * scène, Pixi rend son contexte WebGL en partant, et un contexte rendu ne se
+ * reprend pas. Ce porte-greffe permet au test d'en demander un neuf.
+ */
+const faux = vi.hoisted(() => ({ generation: null as unknown as { value: number } }))
+
 vi.mock('@/composables/useScene', async (importOriginal) => {
   const { ref } = await import('vue')
+  faux.generation = ref(0)
   const reel = await importOriginal<typeof import('@/composables/useScene')>()
   return {
     ...reel,
@@ -18,6 +27,7 @@ vi.mock('@/composables/useScene', async (importOriginal) => {
       mode: ref('nuit' as const),
       frame: ref(null),
       rideau: ref(null),
+      generation: faux.generation,
       basculerMode: async () => {},
     }),
   }
@@ -60,4 +70,19 @@ test('App pose la frise des gares par-dessus la scène', async () => {
   const wrapper = await monter()
   expect(wrapper.find('nav.frise').exists()).toBe(true)
   expect(wrapper.get('[data-etat="a-quai"]').attributes('data-gare')).toBe('ici')
+})
+
+/*
+ * Le contrat entre `App.vue` et `useScene` : quand la génération change, Vue
+ * doit poser un **autre** élément, pas réutiliser celui-ci. Sans la clé, la
+ * bascule de mode rendait un canevas dont le contexte WebGL était déjà perdu,
+ * et le site revenait de l'autre mode entièrement vide — sans une erreur.
+ */
+test('le canevas est renouvelé quand la scène est rebâtie', async () => {
+  const wrapper = await monter()
+  const avant = wrapper.find('canvas.scene').element
+  faux.generation.value += 1
+  await nextTick()
+  const apres = wrapper.find('canvas.scene').element
+  expect(apres).not.toBe(avant)
 })

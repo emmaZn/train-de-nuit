@@ -17,6 +17,8 @@ import type { Trace } from '@/scene/types'
  */
 const double = vi.hoisted(() => ({
   instance: null as null | Record<string, ReturnType<typeof vi.fn>>,
+  /** Toutes les scènes bâties, dans l'ordre : la bascule de mode en bâtit une. */
+  toutes: [] as Array<Record<string, ReturnType<typeof vi.fn>>>,
 }))
 
 vi.mock('@/scene/Scene', () => ({
@@ -36,6 +38,7 @@ vi.mock('@/scene/Scene', () => ({
     constructor() {
       // eslint-disable-next-line @typescript-eslint/no-this-alias
       double.instance = this as unknown as Record<string, ReturnType<typeof vi.fn>>
+      double.toutes.push(double.instance)
     }
   },
 }))
@@ -266,10 +269,15 @@ test('le rideau est inconnu tant que la scène n’a rien émis, puis suit ce qu
 })
 
 /**
- * La bascule de mode : on écrit le choix, l'écran d'attente remonte, et la page
- * recharge. Elle recharge parce qu'un fondu d'une seconde entre la nuit et le
- * papier passerait par un gris plat plein écran — et parce que les deux modes
- * n'ont pas le même jeu d'images du train, qu'il vaut mieux demander d'emblée.
+ * La bascule de mode : on écrit le choix, l'écran d'attente remonte, et la
+ * scène est **rebâtie dessous** — la page, elle, ne recharge plus.
+ *
+ * Elle recharge**ait**, parce que les deux modes n'ont pas le même jeu
+ * d'images du train et qu'il faut connaître le mode avant le premier dessin.
+ * Mais un rechargement détruit le contexte audio au milieu de la visite : la
+ * musique s'arrêtait net. Reprendre la scène au début ne demande pas de
+ * reprendre la page au début — c'est ce qu'elle a tranché le 6 décembre 2026,
+ * et ça amende le CONCEPT §6.
  */
 describe('la bascule de mode', () => {
   function monterAvecRecharge() {
@@ -278,9 +286,14 @@ describe('la bascule de mode', () => {
       configurable: true,
       value: { ...window.location, reload },
     })
+    // Mouvement réduit : l'écran d'attente arrive d'un coup, et le test ne
+    // paie pas six cents millisecondes de fondu pour une vérité qui n'en
+    // dépend pas.
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    double.toutes.length = 0
     setActivePinia(createPinia())
     vi.spyOn(useTraces(), 'charger').mockImplementation(async () => {})
-    let basculer: (m: 'nuit' | 'jour') => void
+    let basculer: (m: 'nuit' | 'jour') => Promise<void>
     const Hote = defineComponent({
       setup() {
         basculer = useScene(ref(document.createElement('canvas'))).basculerMode
@@ -292,36 +305,118 @@ describe('la bascule de mode', () => {
     return { reload, basculer: basculer! }
   }
 
-  test('écrit le mode, puis recharge', async () => {
+  test('écrit le mode, et ne recharge plus la page', async () => {
     const { reload, basculer } = monterAvecRecharge()
     await flushPromises()
     await basculer('jour')
     expect(localStorage.getItem('train-de-nuit:mode')).toBe('jour')
-    expect(reload).toHaveBeenCalledOnce()
+    expect(reload).not.toHaveBeenCalled()
   })
 
-  // Review Focus #1 : stockage bloqué. Le mode n'est pas retenu, mais la page
-  // recharge quand même — sinon le clic ne fait rien du tout.
-  test('recharge même si le stockage lève', async () => {
-    const { reload, basculer } = monterAvecRecharge()
+  /*
+   * Le cœur de l'affaire : une scène s'en va, une autre paraît. Tout ce qui
+   * écoute la scène passe par `watch(scene)` et se rebranche ; ce qui ne la
+   * connaît pas — le son, le voyage, le ciel — ne s'aperçoit de rien.
+   */
+  test('démonte l’ancienne scène et en bâtit une neuve dans le mode visé', async () => {
+    const { basculer } = monterAvecRecharge()
+    await flushPromises()
+    const premiere = double.instance!
+    await basculer('jour')
+    expect(double.toutes).toHaveLength(2)
+    expect(premiere.dispose).toHaveBeenCalledOnce()
+    const seconde = double.instance!
+    expect(seconde).not.toBe(premiere)
+    expect(seconde.setMode).toHaveBeenCalledWith('jour')
+  })
+
+  /*
+   * Ce que le rechargement emportait avec lui : le voyage en cours vivait dans
+   * un store, et un store ne survit pas à une page. Changer la lumière à
+   * mi-chemin ramenait donc à quai.
+   */
+  test('la scène neuve reçoit tout ce que le site sait déjà', async () => {
+    const { basculer } = monterAvecRecharge()
+    await flushPromises()
+    const voyage = useVoyage()
+    voyage.partirVers('plus-loin')
+    await nextTick()
+    await basculer('jour')
+    const seconde = double.instance!
+    expect(seconde.setVoyage).toHaveBeenCalled()
+    expect(seconde.setGare).toHaveBeenCalled()
+    expect(seconde.setStars).toHaveBeenCalled()
+  })
+
+  /* Aller et retour : le second retour à la nuit rebâtit encore. */
+  test('on peut revenir : nuit, jour, nuit', async () => {
+    const { basculer } = monterAvecRecharge()
+    await flushPromises()
+    await basculer('jour')
+    await basculer('nuit')
+    expect(double.toutes).toHaveLength(3)
+    expect(double.instance!.setMode).toHaveBeenCalledWith('nuit')
+    expect(localStorage.getItem('train-de-nuit:mode')).toBe('nuit')
+  })
+
+  // Review Focus #1 : stockage bloqué. Le mode n'est pas retenu, mais la scène
+  // change quand même — sinon le clic ne fait rien du tout.
+  test('bascule même si le stockage lève', async () => {
+    const { basculer } = monterAvecRecharge()
     await flushPromises()
     vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
       throw new DOMException('QuotaExceeded')
     })
     await basculer('jour')
-    expect(reload).toHaveBeenCalledOnce()
+    expect(double.toutes).toHaveLength(2)
+    expect(double.instance!.setMode).toHaveBeenCalledWith('jour')
   })
 
-  // L'écran qui remonte doit être de la couleur où l'on va, pas de celle d'où
-  // l'on vient : sinon le rechargement coupe d'une couleur à l'autre.
-  // Entrée maintenue sur l'œil : le clic part plusieurs fois avant que l'écran
-  // d'attente ne couvre le bouton. Une seule bascule doit aboutir.
-  test('ne recharge qu’une fois même si on bascule deux fois de suite', async () => {
-    const { reload, basculer } = monterAvecRecharge()
+  // Entrée maintenue sur l'astre : le clic part plusieurs fois avant que
+  // l'écran d'attente ne couvre le bouton. Une seule bascule doit aboutir.
+  test('ne bascule qu’une fois même si on bascule deux fois de suite', async () => {
+    const { basculer } = monterAvecRecharge()
     await flushPromises()
     await Promise.all([basculer('jour'), basculer('nuit')])
-    expect(reload).toHaveBeenCalledOnce()
+    expect(double.toutes).toHaveLength(2)
     expect(localStorage.getItem('train-de-nuit:mode')).toBe('jour')
+  })
+
+  /*
+   * Et le verrou se rouvre. Il ne l'avait jamais fait : la bascule finissait
+   * par un rechargement, donc par la mort de la page. Maintenant elle finit,
+   * et un `init` qui lève ne doit pas condamner le bouton du jour pour le
+   * reste de la visite.
+   */
+  test('le verrou se rouvre, même si la scène neuve lève en s’initialisant', async () => {
+    const { basculer } = monterAvecRecharge()
+    await flushPromises()
+    await basculer('jour')
+    double.instance!.init.mockRejectedValueOnce(new Error('WebGL refusé'))
+    await basculer('nuit').catch(() => {})
+    // Le verrou rendu : une troisième bascule part encore.
+    await basculer('jour')
+    expect(localStorage.getItem('train-de-nuit:mode')).toBe('jour')
+    expect(double.toutes.length).toBeGreaterThanOrEqual(4)
+  })
+
+  /*
+   * La barre d'adresse du téléphone. Le script de tête d'`index.html` la pose
+   * au premier pixel, et le rechargement la reposait à chaque bascule. Sans
+   * rechargement, c'est `poserMode` qui s'en charge — sinon le téléphone garde
+   * l'encre autour d'une page de papier, seule chose du site restée dans
+   * l'autre mode, et invisible pour qui développe sur un bureau.
+   */
+  test('la teinte de la barre d’adresse suit le mode', async () => {
+    const balise = document.createElement('meta')
+    balise.setAttribute('name', 'theme-color')
+    balise.setAttribute('content', COULEURS.nuit.fond)
+    document.head.appendChild(balise)
+    const { basculer } = monterAvecRecharge()
+    await flushPromises()
+    await basculer('jour')
+    expect(balise.getAttribute('content')).toBe(COULEURS.jour.fond)
+    balise.remove()
   })
 
   test('remonte l’écran dans la couleur du mode visé', async () => {

@@ -1,4 +1,4 @@
-import { markRaw, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
+import { markRaw, nextTick, onBeforeUnmount, onMounted, ref, shallowRef, watch } from 'vue'
 import type { InjectionKey, Ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { storeToRefs } from 'pinia'
@@ -68,13 +68,41 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
    * voulait, et le faire aussi changer de gare en ferait deux.
    */
   let geste: { id: number; x: number; y: number; temps: number; consomme: boolean } | null = null
-  /** Une bascule de mode est-elle déjà partie ? Elle finit par un rechargement. */
+  /** Une bascule de mode est-elle déjà partie ? Elle rebâtit la scène. */
   let bascule = false
+  /**
+   * Combien de fois la scène a été bâtie. `App.vue` en fait la clé du canevas.
+   *
+   * Pixi rend son contexte WebGL quand il part, et un contexte rendu ne se
+   * reprend pas : il faut un élément neuf. Le demander par une clé, c'est
+   * laisser Vue poser et retirer l'élément — ce composable ne touche jamais au
+   * DOM de la page, et le canevas reste là où le gabarit le met.
+   */
+  const generation = ref(0)
+  /** L'écran d'attente de la scène courante, une fois qu'il sera parti. */
+  let ecranRetire: Promise<void> = Promise.resolve()
   const { cible, enRoute, etapesRestantes, gare, legs } = storeToRefs(voyage)
   const traces = useTraces()
   const { etoiles } = storeToRefs(traces)
 
-  const detacher: Array<() => void> = []
+  /** Ce qu'on a branché sur la scène **courante**, et elle seule. */
+  let detacher: Array<() => void> = []
+
+  /**
+   * La scène s'en va : on se débranche avant de la détruire.
+   *
+   * L'ordre compte. `dispose` vide l'émetteur ; se débrancher après, ce serait
+   * retirer des écoutes d'un émetteur qui n'en a déjà plus, et garder dans ce
+   * tableau des fermetures qui tiennent l'ancienne scène en mémoire.
+   */
+  function demonterLaScene(): void {
+    for (const off of detacher) off()
+    detacher = []
+    scene.value?.dispose()
+    scene.value = null
+    frame.value = null
+    rideau.value = null
+  }
 
   /**
    * Les couleurs du mode sur la racine, et le mode lui-même.
@@ -92,6 +120,13 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
     racine.style.setProperty('--fond', couleurs.fond)
     racine.style.setProperty('--texte', couleurs.texte)
     racine.style.setProperty('--trait', couleurs.trait)
+    // La barre d'adresse du téléphone, comme le script de tête d'`index.html`
+    // la pose au premier pixel. Tant que la bascule rechargeait, il la reposait
+    // à chaque fois ; depuis qu'elle ne recharge plus, c'est ici et nulle part
+    // ailleurs — sans quoi le téléphone garde l'encre autour d'une page de
+    // papier, et c'est la seule chose du site qui resterait dans l'autre mode.
+    const teinte = document.querySelector('meta[name="theme-color"]')
+    teinte?.setAttribute('content', couleurs.fond)
   }
 
   /**
@@ -112,28 +147,65 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
   }
 
   /**
-   * La bascule : on écrit le choix, l'écran d'attente remonte, la page
-   * recharge, et le site réarrive dans l'autre mode.
+   * La bascule : on écrit le choix, l'écran d'attente remonte, la scène est
+   * **rebâtie** dessous, et le site réarrive dans l'autre mode.
    *
-   * **Pourquoi recharger.** Un fondu d'une seconde entre la nuit et le papier
-   * passerait par un gris plat plein écran, et les deux modes n'ont pas le
-   * même jeu d'images du train : recharger règle les deux d'un coup, puisque
-   * le mode est alors connu avant le premier dessin. C'est l'écran d'attente
-   * qu'on réutilise, pas une dissolution neuve — le départ et l'arrivée sont
-   * le geste du site, à l'endroit.
+   * **Pourquoi ne plus recharger.** Un fondu d'une seconde entre la nuit et
+   * le papier passerait par un gris plat plein écran, et les deux modes n'ont
+   * pas le même jeu d'images du train : il faut donc bien reprendre la scène
+   * au début, le mode connu avant le premier dessin. Mais la reprendre au
+   * début, ce n'est pas reprendre *la page* au début.
+   *
+   * La page, elle, recharge**ait**, et un rechargement détruit le contexte
+   * audio au milieu de la visite : la musique s'arrêtait net, et ne revenait
+   * qu'au geste suivant, parce qu'aucun navigateur ne laisse le son repartir
+   * sans geste. C'est ce qu'elle a demandé de retirer le 6 décembre 2026, et
+   * ça amende le CONCEPT §6 (« la bascule recharge le site »).
+   *
+   * Ce qui rend la chose possible sans rien réécrire de la scène : elle sait
+   * déjà naître et mourir (`dispose`), et **tout ce qui l'écoute passe par
+   * `watch(scene)`** — le son, le réverbère, les répliques d'oiseaux, la bulle
+   * d'une étoile. Une scène qui s'en va et une autre qui paraît, c'est le cas
+   * qu'ils traitaient déjà. Le canevas, lui, ne se recycle pas : Pixi rend son
+   * contexte WebGL en partant, et un contexte rendu ne revient pas. C'est
+   * `generation` qui en demande un neuf à Vue, et c'est Vue qui le pose —
+   * personne ici ne touche au DOM de la page.
+   *
+   * Ce qui survit, et qui mourait avant : le son, le voyage en cours, le ciel
+   * déjà descendu du réseau, et les images de l'autre mode une fois revenues.
    */
   async function basculerMode(valeur: Mode) {
     // Une seule bascule à la fois : l'écran d'attente ne couvre le bouton
     // qu'une image après le clic, et Entrée maintenue en tire plusieurs.
     if (bascule) return
     bascule = true
-    mode.value = valeur
-    saveMode(valeur)
-    // L'écran remonte dans la couleur **où l'on va** : sinon le rechargement
-    // couperait d'un fond à l'autre au moment où la page revient.
-    document.documentElement.style.setProperty('--nuit-attente', COULEURS[valeur].fond)
-    await remettreEcran(mouvementReduit())
-    window.location.reload()
+    try {
+      mode.value = valeur
+      saveMode(valeur)
+      // L'écran remonte dans la couleur **où l'on va** : sinon la bascule
+      // couperait d'un fond à l'autre au moment où la scène revient.
+      document.documentElement.style.setProperty('--nuit-attente', COULEURS[valeur].fond)
+      await remettreEcran(mouvementReduit())
+
+      // Les couleurs tout de suite, sous l'écran qui couvre : sans canevas il
+      // n'y a pas de scène pour les poser, et la page doit changer de mode
+      // quand même.
+      poserMode(valeur)
+      demonterLaScene()
+      // Un canevas neuf, demandé à Vue, et attendu : `canvas.value` ne désigne
+      // le nouveau qu'une fois le patch passé.
+      generation.value += 1
+      await nextTick()
+      await monterLaScene()
+      // L'écran ne se relève qu'une fois la scène posée, et la bascule n'est
+      // finie qu'une fois l'écran parti : sans ça un second clic pendant le
+      // fondu poserait un deuxième écran d'attente par-dessus le premier.
+      await ecranRetire
+    } finally {
+      // Dans un `finally` : si `init` lève — WebGL refusé, manifeste perdu —,
+      // le bouton du jour doit rester vivant pour le reste de la visite.
+      bascule = false
+    }
   }
 
   function surPointeur(event: PointerEvent) {
@@ -263,6 +335,54 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
     geste = null
   }
 
+  /**
+   * Bâtit une scène sur le canevas courant, et la branche.
+   *
+   * Appelée deux fois dans la vie de la page au plus tôt : au montage, et à
+   * chaque bascule de mode. Tout ce qui n'appartient qu'à **une** scène est
+   * ici ; ce qui appartient à la page — les écoutes de fenêtre, le ciel qu'on
+   * descend du réseau — reste dans `onMounted`, et ne se refait donc pas.
+   */
+  async function monterLaScene(): Promise<void> {
+    const element = canvas.value
+    if (!element) {
+      // Pas de canevas, donc pas de scène, donc rien à attendre : l'écran
+      // d'attente n'a personne pour le relever.
+      ecranRetire = retirerEcran(Promise.resolve())
+      return
+    }
+
+    const reducedMotion = mouvementReduit()
+    // markRaw : Pixi tient ses propres références, le rendre réactif le casserait.
+    const instance = markRaw(new Scene(element, { reducedMotion, mode: mode.value }))
+    scene.value = instance
+
+    // L'écran d'attente s'efface quand le train et le massif sont posés — ni
+    // avant, ni au gré d'un délai inventé. On ne l'attend pas ici : le reste
+    // du montage n'a pas à en dépendre. `basculerMode`, lui, l'attend, parce
+    // qu'une bascule n'est finie que quand on revoit le site.
+    ecranRetire = retirerEcran(instance.pret)
+
+    detacher.push(instance.on('progress', (p) => voyage.setProgression(p)))
+    detacher.push(instance.on('arrived', () => voyage.finirEtape()))
+    detacher.push(instance.on('mode', poserMode))
+    detacher.push(instance.on('frame', (f) => { frame.value = f; poserVoie(f) }))
+    // Un objet neuf à chaque émission : `shallowRef` ne réagit qu'à un changement de référence.
+    detacher.push(instance.on('rideau', (y, baisse) => { rideau.value = { y, baisse } }))
+
+    await instance.init()
+    // Après `init` : c'est ce geste qui descend le mode dans les couches que
+    // l'init vient de construire — la gare, les vitres, les étoiles.
+    instance.setMode(mode.value)
+    // Et tout ce que le site sait déjà, redit à la scène neuve. C'est ce qui
+    // fait qu'une bascule de mode ne coûte plus le voyage en cours : avant, le
+    // rechargement emportait le store avec la page.
+    instance.setGare(gare.value)
+    instance.setVoyage(enRoute.value, etapesRestantes.value, cible.value)
+    instance.setLegs(legs.value)
+    instance.setStars(etoiles.value)
+  }
+
   onMounted(async () => {
     poserMode(mode.value)
 
@@ -278,28 +398,9 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
     window.addEventListener('keydown', surTouche)
 
     if (!canvas.value) {
-      // Pas de canevas, donc pas de scène, donc rien à attendre : l'écran
-      // d'attente n'a personne pour le relever.
-      retirerEcran(Promise.resolve())
+      await monterLaScene()
       return
     }
-
-    const reducedMotion = mouvementReduit()
-    // markRaw : Pixi tient ses propres références, le rendre réactif le casserait.
-    const instance = markRaw(new Scene(canvas.value, { reducedMotion, mode: mode.value }))
-    scene.value = instance
-
-    // L'écran d'attente d'`index.html` s'efface quand le train et le massif
-    // sont posés — ni avant, ni au gré d'un délai inventé. On ne l'attend pas :
-    // le reste du montage n'a pas à en dépendre.
-    retirerEcran(instance.pret)
-
-    detacher.push(instance.on('progress', (p) => voyage.setProgression(p)))
-    detacher.push(instance.on('arrived', () => voyage.finirEtape()))
-    detacher.push(instance.on('mode', poserMode))
-    detacher.push(instance.on('frame', (f) => { frame.value = f; poserVoie(f) }))
-    // Un objet neuf à chaque émission : `shallowRef` ne réagit qu'à un changement de référence.
-    detacher.push(instance.on('rideau', (y, baisse) => { rideau.value = { y, baisse } }))
 
     // Registered before the first await: an unmount during `init` runs
     // `onBeforeUnmount` at once, and would find nothing to remove.
@@ -308,17 +409,14 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
     window.addEventListener('pointerup', surRelache, { passive: true })
     window.addEventListener('pointercancel', surAnnulation, { passive: true })
 
-    await instance.init()
-    // Après `init` : c'est ce geste qui descend le mode dans les couches que
-    // l'init vient de construire — la gare, les vitres, les étoiles.
-    instance.setMode(mode.value)
-    instance.setGare(gare.value)
-    instance.setVoyage(enRoute.value, etapesRestantes.value, cible.value)
-    instance.setLegs(legs.value)
-    instance.setStars(etoiles.value)
+    await monterLaScene()
 
     // The sky is decoration: it must never hold the scene back. `charger`
     // already swallows a read that fails; the catch is for what it might not.
+    //
+    // Une seule fois par page, et non par scène : une bascule de mode ne doit
+    // pas redemander le ciel à Firestore. Le store l'a gardé, et la scène
+    // neuve le reçoit par `setStars`.
     traces.charger(window.innerWidth).catch(() => {})
 
     // Pas d'écouteur `resize` ici : le renderer Pixi recadre lui-même, à la
@@ -351,10 +449,8 @@ export function useScene(canvas: Ref<HTMLCanvasElement | null>) {
     window.removeEventListener('pointerdown', surAppui)
     window.removeEventListener('pointerup', surRelache)
     window.removeEventListener('pointercancel', surAnnulation)
-    for (const off of detacher) off()
-    scene.value?.dispose()
-    scene.value = null
+    demonterLaScene()
   })
 
-  return { scene, mode, frame, rideau, basculerMode }
+  return { scene, mode, frame, rideau, generation, basculerMode }
 }

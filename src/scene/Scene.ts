@@ -1456,7 +1456,13 @@ export class Scene {
     this.neige?.destroy()
     for (const d of this.dissolutions) d.destroy()
     this.dissolutions.clear()
-    if (this.vivante) this.app.destroy(true, { children: true })
+    // `false` : Pixi ne retire **pas** le canevas de la page. Il rend bien son
+    // contexte WebGL — c'est ce qui compte, et c'est pourquoi l'élément ne se
+    // recycle pas —, mais l'élément appartient au gabarit de `App.vue`, et
+    // c'est Vue qui le pose et le retire. Avec `true`, Pixi l'arrachait sous
+    // Vue : sans conséquence tant qu'une scène mourait avec sa page, mais la
+    // bascule de mode en bâtit une seconde dans la même page.
+    if (this.vivante) this.app.destroy(false, { children: true })
     this.vivante = false
   }
 }
