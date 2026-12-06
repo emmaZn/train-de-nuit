@@ -13,13 +13,19 @@ import type { Moteur } from '@/son'
  * a été proposée le 27 novembre 2026 et refusée d'un mot : « non ». Le
  * navigateur l'interdit par ailleurs, mais c'est d'abord un choix.
  *
- * **Le bouton reste allumé par-dessus le rechargement.** Basculer le jour/nuit
- * recharge la page — le mode doit être connu avant le premier pixel — et
- * détruit le contexte audio au milieu de la visite. Sa réponse du 5 décembre :
- * le bouton revient allumé et le son reprend au premier geste du visiteur, un
- * clic n'importe où, le plus souvent une gare dans la frise. Il y a donc une à
- * deux secondes où le bouton est allumé sans rien dire. C'est le prix, et il
- * est accepté.
+ * **Le bouton reste allumé d'une visite à l'autre.** Qui revient retrouve le
+ * bouton allumé, et le son reprend au premier geste du visiteur — un clic
+ * n'importe où, le plus souvent une gare dans la frise. Il y a donc une à deux
+ * secondes où le bouton est allumé sans rien dire. C'est le prix, et il est
+ * accepté.
+ *
+ * **Le jour/nuit, lui, ne coupe plus rien.** Il rechargeait la page jusqu'au
+ * 6 décembre 2026, et un rechargement détruit le contexte audio au milieu de
+ * la visite : la musique s'arrêtait net. La bascule rebâtit maintenant la
+ * scène sans recharger (`useScene.basculerMode`), et le moteur du son ne s'en
+ * aperçoit pas — il ne connaît pas la scène, et `watch(scene)` ci-dessous le
+ * rebranche sur celle qui paraît. C'est pour cette raison que `brancher` se
+ * débranche d'abord : la scène change désormais plus d'une fois par page.
  *
  * **Un seul moteur.** Deux clics rapides, ou un clic pendant que le geste
  * différé s'arme, ne doivent pas monter deux chaînes : on les entendrait l'une

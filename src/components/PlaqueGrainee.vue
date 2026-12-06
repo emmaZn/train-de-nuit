@@ -77,6 +77,7 @@ function cuire(): void {
 }
 
 let observateur: ResizeObserver | null = null
+let veilleDuMode: MutationObserver | null = null
 
 onMounted(() => {
   cuire()
@@ -86,11 +87,36 @@ onMounted(() => {
     observateur = new ResizeObserver(() => cuire())
     observateur.observe(bloc.value)
   }
+
+  /*
+   * Et le thème dit quand recuire aussi.
+   *
+   * Le trait est lu sur `--trait` au moment du dessin, mais il n'était dessiné
+   * qu'au montage : tant que l'astre rechargeait la page, c'était la même
+   * chose. Depuis que la bascule rebâtit la scène sans recharger (6 décembre
+   * 2026), ça ne l'est plus — le cadre restait peint dans la couleur du mode
+   * d'avant, c'est-à-dire **invisible**, puisque les deux modes s'inversent.
+   *
+   * C'est la racine qu'on regarde, et non le `mode` de `useScene` : ce qui
+   * compte est l'instant où la couleur est vraiment posée sur la page, et ce
+   * composant n'a pas à savoir d'où elle vient. Le rappel d'un
+   * `MutationObserver` arrive en microtâche, donc après les trois
+   * `setProperty` de `poserMode` : `--trait` y est déjà la bonne.
+   */
+  if (typeof MutationObserver !== 'undefined') {
+    veilleDuMode = new MutationObserver(() => cuire())
+    veilleDuMode.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-mode'],
+    })
+  }
 })
 
 onBeforeUnmount(() => {
   observateur?.disconnect()
   observateur = null
+  veilleDuMode?.disconnect()
+  veilleDuMode = null
 })
 
 watch(bloc, () => cuire())
