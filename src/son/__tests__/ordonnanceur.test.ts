@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { FONDU, pasDeBoucle, prochainsDeparts } from '@/son/ordonnanceur'
+import { FONDU, SOUFFLE, pasDeBoucle, prochainsDeparts } from '@/son/ordonnanceur'
 
 /*
  * Deux pièges mesurés le 4 décembre (spec §7, pièges 2 et 3).
@@ -22,7 +22,29 @@ describe('l’ordonnanceur de la boucle', () => {
   })
 
   test('on programme cinq secondes à l’avance, pas plus', () => {
-    expect(prochainsDeparts(0, 0, 10).departs).toEqual([0])
+    expect(prochainsDeparts(0, 0, 10).departs).toEqual([SOUFFLE])
+  })
+
+  /*
+   * Le défaut du 6 décembre 2026. `currentTime` est publié à la fin d'une
+   * tranche de rendu : le fil audio est toujours un peu plus loin que ce que
+   * le fil principal lit. Un départ posé pile sur `maintenant` est donc déjà
+   * passé quand il arrive, Chrome cale la courbe de montée sur son propre
+   * instant, et la valeur posée juste après la fin du fondu tombe dedans :
+   * `NotSupportedError`, avalée, plus de musique de toute la visite.
+   *
+   * Le souffle n'est donc pas réservé au retard : **aucun** départ ne se pose
+   * à moins de `SOUFFLE` de maintenant.
+   */
+  test('jamais un départ pile sur maintenant : le fil audio est déjà plus loin', () => {
+    for (const maintenant of [0, 1, 37.5, 10_000]) {
+      const { departs } = prochainsDeparts(maintenant, maintenant, 120)
+      for (const d of departs) expect(d).toBeGreaterThanOrEqual(maintenant + SOUFFLE)
+    }
+  })
+
+  test('le souffle couvre largement une tranche de rendu', () => {
+    expect(SOUFFLE).toBeGreaterThan((10 * 128) / 48_000)
   })
 
   test('deux appels d’affilée ne reprogramment pas le même passage', () => {

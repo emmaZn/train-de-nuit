@@ -98,27 +98,34 @@ export class Musique {
    */
   async charger(url = URL_MORCEAU): Promise<boolean> {
     this.abandon = new AbortController()
+    let tampon: AudioBuffer
+    // Le `try` ne couvre **que** le trajet du fichier, et c'est le fond de
+    // l'affaire du 6 décembre 2026 : il enveloppait aussi la mise en marche,
+    // si bien qu'une erreur de programmation — un passage refusé par Web
+    // Audio — se rendait sous le nom d'un 404. On se taisait, on rendait
+    // `false`, et il n'y avait plus de musique de toute la visite. Ce que
+    // cette valeur dit maintenant, c'est une seule chose : le morceau est là.
     try {
       const reponse = await fetch(url, { signal: this.abandon.signal })
       if (!reponse.ok) return false
-      const tampon = await this.ctx.decodeAudioData(await reponse.arrayBuffer())
-      // Coupé pendant qu'il descendait : on garde le tampon — il resservira
-      // si elle rouvre le son — mais on ne lance rien.
-      if (this.arrete) return false
-      this.gainMesure = gainDuFichier(tampon.getChannelData(0))
-      this.tampon = tampon
-      // Le niveau de quai, tout de suite. Le gain n'était écrit que par
-      // `suivre`, c'est-à-dire par une image de la scène : sans WebGL il n'y
-      // a pas de ticker, pas d'image, pas d'événement — et la visiteuse
-      // téléchargeait 3,8 Mo de piano pour n'entendre que le vent.
-      this.suivre(0)
-      this.veiller()
-      return true
+      tampon = await this.ctx.decodeAudioData(await reponse.arrayBuffer())
     } catch {
       // Hors ligne, fichier absent, décodeur qui refuse : on se tait et le
       // reste du monde continue.
       return false
     }
+    // Coupé pendant qu'il descendait : on garde le tampon — il resservira
+    // si elle rouvre le son — mais on ne lance rien.
+    if (this.arrete) return false
+    this.gainMesure = gainDuFichier(tampon.getChannelData(0))
+    this.tampon = tampon
+    // Le niveau de quai, tout de suite. Le gain n'était écrit que par
+    // `suivre`, c'est-à-dire par une image de la scène : sans WebGL il n'y
+    // a pas de ticker, pas d'image, pas d'événement — et la visiteuse
+    // téléchargeait 3,8 Mo de piano pour n'entendre que le vent.
+    this.suivre(0)
+    this.veiller()
+    return true
   }
 
   /** Une image de plus : la musique suit le train. */
@@ -178,7 +185,29 @@ export class Musique {
       tampon.duration,
     )
     this.prochain = suivant
-    for (const quand of departs) this.lancer(tampon, quand)
+    for (const quand of departs) {
+      try {
+        this.lancer(tampon, quand)
+      } catch {
+        // Un passage refusé ne doit pas emporter le morceau avec lui.
+        //
+        // Avant, il le faisait : l'exception traversait `veiller`, la veille
+        // n'était pas reposée, et le `catch` de `charger` l'avalait — un seul
+        // instant mal choisi coûtait toute la musique de la visite. La cause
+        // est réparée dans `ordonnanceur.ts` (le souffle devant chaque
+        // départ) ; ceci est la ceinture.
+        //
+        // On **réessaie** plutôt que de passer au suivant : remettre
+        // `prochain` à zéro fait repartir la veille de maintenant, donc dans
+        // une seconde au plus. Le sauter coûterait les deux minutes du
+        // morceau, et deux minutes de silence au début, elle les appellerait
+        // « la musique ne se lance pas » — ce serait le défaut d'origine, en
+        // plus lent. Si quelque chose refusait tous les passages, on
+        // réessaierait chaque seconde : deux nœuds jetés par tentative, et
+        // c'est le bon prix pour que ça reparte dès que ça peut.
+        this.prochain = 0
+      }
+    }
 
     this.minuterie = setTimeout(() => this.veiller(), VEILLE)
   }

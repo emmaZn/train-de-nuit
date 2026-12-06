@@ -137,6 +137,81 @@ describe('la musique', () => {
     await expect(musique.charger()).resolves.toBe(false)
   })
 
+  /*
+   * Le défaut du 6 décembre 2026, mesuré dans Chrome 158 avant d'être écrit
+   * ici : `currentTime` est publié à la fin d'une tranche de rendu, et le fil
+   * audio a déjà entamé la suivante. Un premier passage programmé **pile** sur
+   * `currentTime` est donc déjà passé quand il arrive ; Chrome cale le début
+   * de la courbe de montée sur son propre instant, la valeur posée une
+   * milliseconde après la fin du fondu tombe alors *dans* la courbe, et
+   * `setValueAtTime` lève `NotSupportedError`.
+   *
+   * L'exception remontait dans le `catch` de `charger`, qui l'avalait : plus
+   * un seul passage de toute la visite, aucune trace, et le monde qui continue
+   * de sonner comme si de rien n'était. C'est exactement ce qu'elle décrivait
+   * — « des fois la musique ne se lance pas, alors que le bruit de fond, lui,
+   * fonctionne bien ».
+   */
+  test('le fil audio a toujours un temps d’avance : la musique part quand même', async () => {
+    // 128 échantillons à 48 kHz : une tranche de rendu.
+    ctx.avanceDuFilAudio = 128 / 48_000
+    ctx.avancer(12)
+    ctx.tamponDecode = morceau(0.07, 120)
+    await expect(musique.charger()).resolves.toBe(true)
+    expect(sources()).toHaveLength(1)
+  })
+
+  test('et la veille survit : le passage suivant est programmé lui aussi', async () => {
+    ctx.avanceDuFilAudio = 128 / 48_000
+    ctx.avancer(12)
+    ctx.tamponDecode = morceau(0.07, 10)
+    await musique.charger()
+    ctx.avancer(9)
+    vi.advanceTimersByTime(1100)
+    expect(sources().length).toBeGreaterThan(1)
+  })
+
+  /*
+   * La ceinture, et non la cause : la cause est le souffle devant chaque
+   * départ (`ordonnanceur.ts`). Si malgré lui un passage se faisait refuser —
+   * un navigateur plus strict, une tranche de rendu plus longue —, il ne doit
+   * coûter que lui-même. Avant, il emportait toute la musique de la visite.
+   */
+  test('un passage refusé ne coûte que lui : la veille repose le suivant', async () => {
+    ctx.tamponDecode = morceau(0.07, 10)
+    await musique.charger()
+    const avant = sources().length
+    // Le prochain `createGain` rend un nœud dont le gain refuse tout.
+    const vrai = ctx.createGain as () => FauxNoeud
+    ctx.createGain = () => {
+      ctx.createGain = vrai
+      const n = vrai()
+      ;(n.gain as { setValueCurveAtTime: unknown }).setValueCurveAtTime = () => {
+        const e = new Error('refusé')
+        e.name = 'NotSupportedError'
+        throw e
+      }
+      return n
+    }
+    ctx.avancer(9)
+    expect(() => vi.advanceTimersByTime(1100)).not.toThrow()
+    expect(sources()).toHaveLength(avant)
+    // Et la veille **réessaie** dans la seconde, au lieu d'attendre le passage
+    // suivant : sauter celui-ci coûterait les deux minutes du morceau.
+    vi.advanceTimersByTime(1100)
+    expect(sources().length).toBeGreaterThan(avant)
+  })
+
+  /*
+   * Ce que `charger` rend veut dire « le morceau est là », et rien d'autre.
+   * Mélangé au reste, un refus de programmation se rendait sous le nom d'un
+   * 404 — on cherchait un problème de réseau là où il n'y en avait pas.
+   */
+  test('`charger` rend `true` dès que le morceau est arrivé', async () => {
+    ctx.tamponDecode = morceau(0.07, 120)
+    await expect(musique.charger()).resolves.toBe(true)
+  })
+
   test('`arreter` coupe la veille : plus rien ne se programme après', async () => {
     ctx.tamponDecode = morceau(0.07, 10)
     await musique.charger()
